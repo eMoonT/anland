@@ -17,7 +17,8 @@ Usage:
   python3 vk-probe.py --alloc=24 --address   (with VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT)
   python3 vk-probe.py --import=24            (import a 24 MiB dma-buf, like Zink)
   python3 vk-probe.py --alloc=0 --bytes=25507840   (exact Zink allocation size)
-  python3 vk-probe.py --dedicated-import=24        (import + dedicated, Zink's image path)
+  python3 vk-probe.py --dedicated-import=24        (import + dedicated, buffer)
+  python3 vk-probe.py --image                      (external image + import + dedicated)
   VK_LOADER_DEBUG=error,warn python3 vk-probe.py
 """
 
@@ -68,6 +69,14 @@ VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO = 12
 VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO = 1000127000
 VK_BUFFER_USAGE_TRANSFER_SRC_BIT = 0x00000001
 VK_SHARING_MODE_EXCLUSIVE = 0
+VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO = 14
+VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO = 1000072000
+VK_IMAGE_TYPE_2D = 1
+VK_FORMAT_R8G8B8A8_UNORM = 37
+VK_IMAGE_TILING_OPTIMAL = 0
+VK_IMAGE_USAGE_TRANSFER_SRC_BIT = 0x00000001
+VK_IMAGE_LAYOUT_UNDEFINED = 0
+VK_SAMPLE_COUNT_1_BIT = 1
 
 
 class VkDeviceQueueCreateInfo(ctypes.Structure):
@@ -93,6 +102,50 @@ class VkDeviceCreateInfo(ctypes.Structure):
         ("enabledExtensionCount", ctypes.c_uint32),
         ("ppEnabledExtensionNames", ctypes.c_void_p),
         ("pEnabledFeatures", ctypes.c_void_p),
+    ]
+
+
+class VkExtent3D(ctypes.Structure):
+    _fields_ = [
+        ("width", ctypes.c_uint32),
+        ("height", ctypes.c_uint32),
+        ("depth", ctypes.c_uint32),
+    ]
+
+
+class VkImageCreateInfo(ctypes.Structure):
+    _fields_ = [
+        ("sType", ctypes.c_int32),
+        ("pNext", ctypes.c_void_p),
+        ("flags", ctypes.c_uint32),
+        ("imageType", ctypes.c_int32),
+        ("format", ctypes.c_int32),
+        ("extent", VkExtent3D),
+        ("mipLevels", ctypes.c_uint32),
+        ("arrayLayers", ctypes.c_uint32),
+        ("samples", ctypes.c_int32),
+        ("tiling", ctypes.c_int32),
+        ("usage", ctypes.c_uint32),
+        ("sharingMode", ctypes.c_int32),
+        ("queueFamilyIndexCount", ctypes.c_uint32),
+        ("pQueueFamilyIndices", ctypes.c_void_p),
+        ("initialLayout", ctypes.c_int32),
+    ]
+
+
+class VkExternalMemoryImageCreateInfo(ctypes.Structure):
+    _fields_ = [
+        ("sType", ctypes.c_int32),
+        ("pNext", ctypes.c_void_p),
+        ("handleTypes", ctypes.c_uint32),
+    ]
+
+
+class VkMemoryRequirements(ctypes.Structure):
+    _fields_ = [
+        ("size", ctypes.c_uint64),
+        ("alignment", ctypes.c_uint64),
+        ("memoryTypeBits", ctypes.c_uint32),
     ]
 
 
@@ -217,7 +270,11 @@ def dma_heap_alloc(size):
     import os
     import struct
 
-    heap = os.open("/dev/dma_heap/system", os.O_RDWR)
+    try:
+        heap = os.open("/dev/dma_heap/system", os.O_RDWR)
+    except OSError as exc:
+        print(f"dma_heap unavailable: {exc}")
+        return -1
     try:
         req = struct.pack("QIIQ", size, 0, 0, 0)
         out = fcntl.ioctl(heap, DMA_HEAP_IOCTL_ALLOC, req, True)
@@ -232,6 +289,8 @@ def import_test(vk, phys, mib, type_index):
     import os
 
     fd = dma_heap_alloc(mib * 1024 * 1024)
+    if fd < 0:
+        return 1
     print(f"dma_heap alloc {mib} MiB -> fd {fd}")
 
     prio = ctypes.c_float(1.0)
@@ -291,12 +350,128 @@ def import_test(vk, phys, mib, type_index):
     return res
 
 
+def image_dedicated_import_test(vk, phys, width, height, type_index):
+    """Create an external image, then import a dma-buf as its dedicated memory."""
+    import os
+
+    prio = ctypes.c_float(1.0)
+    queue = VkDeviceQueueCreateInfo(
+        sType=VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+        queueFamilyIndex=0,
+        queueCount=1,
+        pQueuePriorities=ctypes.pointer(prio),
+    )
+    info = VkDeviceCreateInfo(
+        sType=VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+        queueCreateInfoCount=1,
+        pQueueCreateInfos=ctypes.pointer(queue),
+    )
+    vk.vkCreateDevice.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(VkDeviceCreateInfo),
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_void_p),
+    ]
+    vk.vkCreateDevice.restype = ctypes.c_int
+    vk.vkCreateImage.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(VkImageCreateInfo),
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_void_p),
+    ]
+    vk.vkCreateImage.restype = ctypes.c_int
+    vk.vkGetImageMemoryRequirements.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.POINTER(VkMemoryRequirements),
+    ]
+    vk.vkAllocateMemory.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(VkMemoryAllocateInfo),
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_void_p),
+    ]
+    vk.vkAllocateMemory.restype = ctypes.c_int
+    vk.vkFreeMemory.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+    vk.vkDestroyImage.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+    vk.vkDestroyDevice.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+
+    device = ctypes.c_void_p()
+    res = vk.vkCreateDevice(phys, ctypes.byref(info), None, ctypes.byref(device))
+    print(f"vkCreateDevice -> {res}")
+    if res != 0:
+        return res
+
+    external = VkExternalMemoryImageCreateInfo(
+        sType=VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO,
+        handleTypes=VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT,
+    )
+    image_info = VkImageCreateInfo(
+        sType=VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
+        pNext=ctypes.cast(ctypes.pointer(external), ctypes.c_void_p),
+        imageType=VK_IMAGE_TYPE_2D,
+        format=VK_FORMAT_R8G8B8A8_UNORM,
+        extent=VkExtent3D(width=width, height=height, depth=1),
+        mipLevels=1,
+        arrayLayers=1,
+        samples=VK_SAMPLE_COUNT_1_BIT,
+        tiling=VK_IMAGE_TILING_OPTIMAL,
+        usage=VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+        sharingMode=VK_SHARING_MODE_EXCLUSIVE,
+        initialLayout=VK_IMAGE_LAYOUT_UNDEFINED,
+    )
+    image = ctypes.c_void_p()
+    res = vk.vkCreateImage(device, ctypes.byref(image_info), None, ctypes.byref(image))
+    print(f"vkCreateImage({width}x{height}) -> {res}")
+    if res != 0:
+        vk.vkDestroyDevice(device, None)
+        return res
+
+    req = VkMemoryRequirements()
+    vk.vkGetImageMemoryRequirements(device, image, ctypes.byref(req))
+    print(f"image memory requirements: size={req.size} alignment={req.alignment} typeBits=0x{req.memoryTypeBits:x}")
+
+    size = (req.size + 4095) & ~4095
+    fd = dma_heap_alloc(size)
+    if fd < 0:
+        vk.vkDestroyImage(device, image, None)
+        vk.vkDestroyDevice(device, None)
+        return 1
+    dedicated = VkMemoryDedicatedAllocateInfo(
+        sType=VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO,
+        image=image,
+    )
+    imp = VkImportMemoryFdInfoKHR(
+        sType=VK_STRUCTURE_TYPE_IMPORT_MEMORY_FD_INFO_KHR,
+        pNext=ctypes.cast(ctypes.pointer(dedicated), ctypes.c_void_p),
+        handleType=VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT,
+        fd=fd,
+    )
+    alloc = VkMemoryAllocateInfo(
+        sType=VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+        pNext=ctypes.cast(ctypes.pointer(imp), ctypes.c_void_p),
+        allocationSize=req.size,
+        memoryTypeIndex=type_index,
+    )
+    mem = ctypes.c_void_p()
+    res = vk.vkAllocateMemory(device, ctypes.byref(alloc), None, ctypes.byref(mem))
+    print(f"vkAllocateMemory({req.size} bytes, type {type_index}, IMAGE + IMPORT + DEDICATED) -> {res}")
+    if res == 0:
+        vk.vkFreeMemory(device, mem, None)
+    vk.vkDestroyImage(device, image, None)
+    vk.vkDestroyDevice(device, None)
+    os.close(fd)
+    return res
+
+
 def dedicated_import_test(vk, phys, mib, type_index):
     """Import a dma-buf as a dedicated allocation, the way Zink does for images."""
     import os
 
     size = mib * 1024 * 1024
     fd = dma_heap_alloc(size)
+    if fd < 0:
+        return 1
 
     prio = ctypes.c_float(1.0)
     queue = VkDeviceQueueCreateInfo(
@@ -445,7 +620,7 @@ def alloc_test(vk, phys, mib, type_index, device_address=False, size_bytes=None)
     return res
 
 
-def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False, import_mib=None, alloc_bytes=None, dedicated_mib=None):
+def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False, import_mib=None, alloc_bytes=None, dedicated_mib=None, image_dedicated=False):
     name = ctypes.util.find_library("vulkan") or "libvulkan.so.1"
     try:
         vk = ctypes.CDLL(name)
@@ -533,6 +708,8 @@ def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False, imp
                 import_test(vk, handle, import_mib, alloc_type)
             if dedicated_mib is not None:
                 dedicated_import_test(vk, handle, dedicated_mib, alloc_type)
+            if image_dedicated:
+                image_dedicated_import_test(vk, handle, 3008, 2120, alloc_type)
     else:
         print("no physical devices: PanVK did not open a kbase node")
         print("check /dev/mali0 permissions and dmesg for kbase errors")
@@ -579,5 +756,6 @@ if __name__ == "__main__":
             _import,
             _bytes,
             _dedicated,
+            "--image" in sys.argv[1:],
         )
     )
