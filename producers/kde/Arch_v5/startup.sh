@@ -76,6 +76,10 @@ if [[ -n $_gpu_lib ]]; then
     . "$_gpu_lib"
     anland_gpu_apply >/dev/null
 else
+    if [[ -e /dev/mali0 && ! -e /dev/kgsl-3d0 ]]; then
+        echo 'anland-gpu: /dev/mali0 present but gpu-profile.sh is missing; refusing to fall back to Adreno defaults. Set ANLAND_GPU_LIB or install it to /usr/lib/anland.' >&2
+        exit 1
+    fi
     echo 'anland-gpu: gpu-profile.sh not found; assuming Adreno/kgsl' >&2
     export MESA_LOADER_DRIVER_OVERRIDE=kgsl GALLIUM_DRIVER=freedreno FD_FORCE_KGSL=1
 fi
