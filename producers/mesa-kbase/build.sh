@@ -18,6 +18,7 @@
 # Sources:
 #   --repo alhkxsj | funnymdzz | <git-url>   default: alhkxsj
 #   --ref REF                               default: main
+#   --with-llvm                             enable LLVM (needs LLVMSPIRVLib)
 #
 # Notes:
 #   * Alhkxsj/mesa ships the PanVK kbase backend *with* dma-buf/WSI support,
@@ -39,7 +40,9 @@ PKG_FORMAT=auto
 DRY_RUN=0
 EXTRA_MESON=()
 WITH_X11=1
-WITH_LLVM=1
+# PanVK/Panfrost/Zink do not need LLVM. Enabling it drags in LLVMSPIRVLib
+# (spirv-llvm-translator), which Arch's `llvm` package does not ship.
+WITH_LLVM=0
 
 REPO_ALHKXSJ=https://github.com/Alhkxsj/mesa
 REPO_FUNNYMDZZ=https://github.com/funnymdzz/mesa
@@ -73,6 +76,7 @@ while [[ $# -gt 0 ]]; do
     --meson-arg) EXTRA_MESON+=("${2:?--meson-arg needs a value}"); shift ;;
     --meson-arg=*) EXTRA_MESON+=("${1#*=}") ;;
     --no-x11) WITH_X11=0 ;;
+    --with-llvm) WITH_LLVM=1 ;;
     --no-llvm) WITH_LLVM=0 ;;
     --help | -h)
         usage

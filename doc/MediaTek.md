@@ -61,6 +61,10 @@ Zink，只构建 Vulkan ICD 不够。
 `funnymdzz/mesa` 的 kbase 后端把 dma-buf 导入与 WSI 列为 future work，能点亮
 Vulkan 但合成器拿不到可导入的缓冲，适合验证驱动而不是日常桌面。
 
+默认 `-Dllvm=disabled`：PanVK / Panfrost / Zink 都不需要 LLVM，而 Arch 的
+`llvm` 包不含 `LLVMSPIRVLib`（在 `spirv-llvm-translator` 里）。只有构建
+OpenCL（rusticl）时才加 `--with-llvm`，并先装该包。
+
 安装与打包都会把产物重命名，避免覆盖发行版自带的 panfrost 驱动：
 
 ```
