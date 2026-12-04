@@ -49,6 +49,46 @@ class VkInstanceCreateInfo(ctypes.Structure):
     ]
 
 
+VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO = 2
+VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO = 3
+VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO = 5
+
+
+class VkDeviceQueueCreateInfo(ctypes.Structure):
+    _fields_ = [
+        ("sType", ctypes.c_int32),
+        ("pNext", ctypes.c_void_p),
+        ("flags", ctypes.c_uint32),
+        ("queueFamilyIndex", ctypes.c_uint32),
+        ("queueCount", ctypes.c_uint32),
+        ("pQueuePriorities", ctypes.POINTER(ctypes.c_float)),
+    ]
+
+
+class VkDeviceCreateInfo(ctypes.Structure):
+    _fields_ = [
+        ("sType", ctypes.c_int32),
+        ("pNext", ctypes.c_void_p),
+        ("flags", ctypes.c_uint32),
+        ("queueCreateInfoCount", ctypes.c_uint32),
+        ("pQueueCreateInfos", ctypes.POINTER(VkDeviceQueueCreateInfo)),
+        ("enabledLayerCount", ctypes.c_uint32),
+        ("ppEnabledLayerNames", ctypes.c_void_p),
+        ("enabledExtensionCount", ctypes.c_uint32),
+        ("ppEnabledExtensionNames", ctypes.c_void_p),
+        ("pEnabledFeatures", ctypes.c_void_p),
+    ]
+
+
+class VkMemoryAllocateInfo(ctypes.Structure):
+    _fields_ = [
+        ("sType", ctypes.c_int32),
+        ("pNext", ctypes.c_void_p),
+        ("allocationSize", ctypes.c_uint64),
+        ("memoryTypeIndex", ctypes.c_uint32),
+    ]
+
+
 class VkMemoryType(ctypes.Structure):
     _fields_ = [
         ("propertyFlags", ctypes.c_uint32),
@@ -84,7 +124,57 @@ class VkPhysicalDeviceProperties(ctypes.Structure):
     ]
 
 
-def main():
+def alloc_test(vk, phys, mib, type_index):
+    prio = ctypes.c_float(1.0)
+    queue = VkDeviceQueueCreateInfo(
+        sType=VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+        queueFamilyIndex=0,
+        queueCount=1,
+        pQueuePriorities=ctypes.pointer(prio),
+    )
+    info = VkDeviceCreateInfo(
+        sType=VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+        queueCreateInfoCount=1,
+        pQueueCreateInfos=ctypes.pointer(queue),
+    )
+    vk.vkCreateDevice.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(VkDeviceCreateInfo),
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_void_p),
+    ]
+    vk.vkCreateDevice.restype = ctypes.c_int
+    vk.vkAllocateMemory.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(VkMemoryAllocateInfo),
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_void_p),
+    ]
+    vk.vkAllocateMemory.restype = ctypes.c_int
+    vk.vkFreeMemory.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+    vk.vkDestroyDevice.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+
+    device = ctypes.c_void_p()
+    res = vk.vkCreateDevice(phys, ctypes.byref(info), None, ctypes.byref(device))
+    print(f"vkCreateDevice -> {res}")
+    if res != 0:
+        return res
+
+    alloc = VkMemoryAllocateInfo(
+        sType=VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+        allocationSize=mib * 1024 * 1024,
+        memoryTypeIndex=type_index,
+    )
+    mem = ctypes.c_void_p()
+    res = vk.vkAllocateMemory(device, ctypes.byref(alloc), None, ctypes.byref(mem))
+    print(f"vkAllocateMemory({mib} MiB, type {type_index}) -> {res}")
+    if res == 0:
+        vk.vkFreeMemory(device, mem, None)
+    vk.vkDestroyDevice(device, None)
+    return res
+
+
+def main(alloc_mib=None, alloc_type=0):
     name = ctypes.util.find_library("vulkan") or "libvulkan.so.1"
     try:
         vk = ctypes.CDLL(name)
@@ -164,6 +254,8 @@ def main():
                     f"      type {t}: heap={mt.heapIndex} "
                     f"flags=0x{mt.propertyFlags:x}"
                 )
+            if alloc_mib is not None:
+                alloc_test(vk, handle, alloc_mib, alloc_type)
     else:
         print("no physical devices: PanVK did not open a kbase node")
         print("check /dev/mali0 permissions and dmesg for kbase errors")
@@ -175,5 +267,20 @@ def main():
     os._exit(0)
 
 
+def parse_alloc(argv):
+    mib = None
+    type_index = 0
+    for arg in argv:
+        if arg.startswith("--alloc="):
+            mib = int(arg.split("=", 1)[1])
+        elif arg.startswith("--type="):
+            type_index = int(arg.split("=", 1)[1])
+    return mib, type_index
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    if "--help" in sys.argv:
+        print(__doc__)
+        sys.exit(0)
+    _mib, _type = parse_alloc(sys.argv[1:])
+    sys.exit(main(_mib, _type))
