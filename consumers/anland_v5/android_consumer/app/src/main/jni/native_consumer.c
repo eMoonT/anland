@@ -11,6 +11,7 @@
 #include <pthread.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -330,6 +331,50 @@ static int queue_surface_buffer(struct consumer_state *s,
     return rc;
 }
 
+/* Vendor gralloc implementations may not put the dma-buf at data[0]:
+ * MediaTek's gralloc_extra prepends an anon_inode:gralloc_extra metadata fd,
+ * and some Adreno stacks do the same. Handing that fd to the compositor makes
+ * EGL fail with "Failed to convert between dmabuf and EGLImage" because it is
+ * not a dma-buf at all. Pick the fd that really is one. */
+static int pick_dmabuf_fd(const struct native_handle *handle, long expected_size,
+                          int *fd_count_out)
+{
+    int fallback = -1;
+    int chosen = -1;
+
+    if (fd_count_out)
+        *fd_count_out = handle ? handle->numFds : 0;
+    if (!handle || handle->numFds < 1)
+        return -1;
+
+    for (int i = 0; i < handle->numFds; i++) {
+        int fd = handle->data[i];
+        char path[64];
+        char target[256];
+        snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
+        ssize_t n = readlink(path, target, sizeof(target) - 1);
+        if (n < 0)
+            continue;
+        target[n] = '\0';
+
+        if (fallback < 0)
+            fallback = fd;
+
+        if (!strstr(target, "dmabuf") && !strstr(target, "dma-buf"))
+            continue;
+
+        if (expected_size > 0) {
+            struct stat st;
+            if (fstat(fd, &st) == 0 && st.st_size > 0 && st.st_size < expected_size)
+                continue;   /* too small to back the buffer */
+        }
+        chosen = fd;
+        break;
+    }
+
+    return chosen >= 0 ? chosen : fallback;
+}
+
 static int collect_dmabufs(struct consumer_state *s)
 {
     ANativeWindow *win = s->window;
@@ -356,8 +401,14 @@ static int collect_dmabufs(struct consumer_state *s)
             continue;
         }
 
-        int fd = anb->handle->data[0];   /* first fd backs the dma-buf */
         int stride = anb->stride, width = anb->width, height = anb->height;
+        int fd_count = 0;
+        int fd = pick_dmabuf_fd(anb->handle, (long)stride * 4 * height, &fd_count);
+        if (fd < 0) {
+            LOGE("no usable dma-buf fd among %d handle fds", fd_count);
+            api.cancelBuffer(win, anb, -1);
+            continue;
+        }
         if ((uint32_t)anb->format != s->pixel_format || stride <= 0) {
             LOGE("buffer format/stride mismatch: requested=%u actual=%d stride=%d",
                  s->pixel_format, anb->format, stride);
@@ -395,8 +446,9 @@ static int collect_dmabufs(struct consumer_state *s)
         s->dmabuf_infos[found].format = (uint32_t)anb->format;
         s->dmabuf_infos[found].modifier = 0;
         s->dmabuf_infos[found].offset = 0;
-        LOGI("  buf[%d]: anb=%p fd=%d dup=%d %dx%d stride=%d format=%d",
-             found, (void *)anb, fd, dup_fd, width, height, stride, anb->format);
+        LOGI("  buf[%d]: anb=%p fd=%d/%d dup=%d %dx%d stride=%d format=%d",
+             found, (void *)anb, fd, fd_count, dup_fd, width, height, stride,
+             anb->format);
         found++;
     }
 
