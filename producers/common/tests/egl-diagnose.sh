@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+#
+# egl-diagnose.sh — collect what is needed to explain an EGL/Zink bring-up
+# failure on a MediaTek (Mali kbase) or Adreno device.
+#
+# Run it inside the same chroot/container as the compositor:
+#   producers/common/tests/egl-diagnose.sh
+#   EGL_LOG_LEVEL=debug producers/common/tests/egl-diagnose.sh 2>&1 | tee egl.log
+#
+# It only reads files and calls EGL; nothing is installed or modified.
+set -uo pipefail
+
+say() { printf '\n== %s ==\n' "$*"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+say 'environment'
+for v in ANLAND_GPU_PROFILE MESA_LOADER_DRIVER_OVERRIDE GALLIUM_DRIVER \
+    VK_ICD_FILENAMES VK_DRIVER_FILES PANVK_KBASE_DEVICE \
+    PAN_KMOD_RESTRICT_TO_BACKENDS LIBGL_ALWAYS_SOFTWARE \
+    __EGL_VENDOR_LIBRARY_FILENAMES ANLAND_DRM_DEVICE; do
+    printf '%-32s %s\n' "$v" "${!v:-<unset>}"
+done
+
+say 'device nodes'
+for n in /dev/mali0 /dev/dma_heap/system /dev/kgsl-3d0 /dev/dri/renderD128; do
+    if [[ -e $n ]]; then
+        ls -l "$n"
+    else
+        printf '%s missing\n' "$n"
+    fi
+done
+
+say 'kernel driver'
+if [[ -r /sys/class/misc/mali0/dev ]]; then
+    printf 'mali0 misc dev: %s\n' "$(cat /sys/class/misc/mali0/dev)"
+fi
+for u in /sys/class/drm/renderD*/device/uevent; do
+    [[ -r $u ]] && printf '%s: %s\n' "$u" "$(tr '\n' ' ' <"$u")"
+done
+
+say 'Vulkan ICDs'
+for d in /usr/share/vulkan/icd.d /etc/vulkan/icd.d; do
+    [[ -d $d ]] || continue
+    for f in "$d"/*.json; do
+        [[ -r $f ]] || continue
+        printf '%s\n' "$f"
+        sed -n 's/.*"library_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/  library_path = \1/p' "$f"
+    done
+done
+printf 'selected: %s\n' "${VK_ICD_FILENAMES:-${VK_DRIVER_FILES:-<none>}}"
+
+say 'PanVK library'
+ls -l /usr/lib/libvulkan_panfrost*.so* /usr/lib/*/libvulkan_panfrost*.so* 2>/dev/null || echo 'libvulkan_panfrost*.so not found'
+
+say 'Gallium drivers (dri)'
+for d in /usr/lib/dri /usr/lib/*/dri /usr/local/lib/dri; do
+    [[ -d $d ]] || continue
+    ls -l "$d"/zink_dri.so "$d"/panfrost_dri.so 2>/dev/null
+done
+printf 'LIBGL_DRIVERS_PATH=%s\n' "${LIBGL_DRIVERS_PATH:-<unset>}"
+
+say 'EGL / GLVND'
+ls -l /usr/lib/libEGL.so.1 /usr/lib/*/libEGL.so.1 2>/dev/null || echo 'libEGL.so.1 not found'
+ls -l /usr/lib/libEGL_mesa.so.0 /usr/lib/*/libEGL_mesa.so.0 2>/dev/null || echo 'libEGL_mesa.so.0 not found'
+ls -l /usr/share/glvnd/egl_vendor.d/*.json 2>/dev/null || echo 'no GLVND EGL vendor JSON'
+
+say 'libgallium'
+ls -l /usr/lib/libgallium*.so* /usr/lib/*/libgallium*.so* 2>/dev/null || echo 'libgallium not found'
+
+say 'vulkaninfo'
+if have vulkaninfo; then
+    vulkaninfo --summary 2>&1 | sed -n '1,40p'
+else
+    echo 'vulkaninfo not installed (vulkan-tools)'
+fi
+
+say 'EGL surfaceless probe'
+python3 - <<'PY' 2>&1 || true
+import ctypes, sys
+
+EGL_PLATFORM_SURFACELESS_MESA = 0x31DD
+try:
+    egl = ctypes.CDLL("libEGL.so.1")
+except OSError as exc:
+    print("libEGL.so.1: cannot load:", exc)
+    sys.exit(2)
+
+egl.eglGetProcAddress.restype = ctypes.c_void_p
+egl.eglGetProcAddress.argtypes = [ctypes.c_char_p]
+addr = egl.eglGetProcAddress(b"eglGetPlatformDisplayEXT")
+if not addr:
+    print("eglGetPlatformDisplayEXT: not available")
+    sys.exit(3)
+
+proto = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p)
+fn = proto(addr)
+dpy = fn(EGL_PLATFORM_SURFACELESS_MESA, None, None)
+print("eglGetPlatformDisplayEXT(surfaceless) ->", hex(dpy) if dpy else "NULL")
+
+egl.eglInitialize.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int)]
+egl.eglInitialize.restype = ctypes.c_uint
+egl.eglGetError.restype = ctypes.c_int
+maj = ctypes.c_int()
+min_ = ctypes.c_int()
+ok = egl.eglInitialize(ctypes.c_void_p(dpy), ctypes.byref(maj), ctypes.byref(min_))
+print("eglInitialize ->", bool(ok), f"{maj.value}.{min_.value}",
+      "eglGetError=0x%x" % egl.eglGetError())
+PY
+
+say 'hints'
+cat <<'EOF'
+- eglInitialize false + 0x3001 (EGL_NOT_INITIALIZED) usually means the DRI
+  driver could not be loaded: check zink_dri.so above and rerun with
+  EGL_LOG_LEVEL=debug LIBGL_DEBUG=verbose.
+- If zink_dri.so exists but Vulkan has no Mali device, PanVK did not load:
+  check the ICD library_path and `vulkaninfo --summary`.
+- /dev/mali0 must be readable and writable by the compositor user.
+- A distro mesa may still provide libEGL.so.1; set
+  __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+  to force the Mesa vendor library.
+EOF
