@@ -101,6 +101,14 @@ fn protocol_format_to_fourcc(format: u32) -> Option<Fourcc> {
     }
 }
 
+/// Per-frame dmabuf diagnostics are opt-in: the /proc lookups cost two
+/// syscalls per plane per frame and the values never change for a session.
+fn debug_dmabuf() -> bool {
+    use std::sync::OnceLock;
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("ANLAND_DEBUG_DMABUF").is_some())
+}
+
 fn egl_device_for_env() -> Option<EGLDevice> {
     let env = std::env::var_os("ANLAND_DRM_DEVICE")
         .map(|p| p.to_string_lossy().into_owned())
@@ -1115,29 +1123,34 @@ impl Anland {
         let damage_tracker = self.damage_tracker.as_mut().unwrap();
         // The consumer owns these buffers, so a bind failure here means the EGL
         // driver rejected the consumer's format/modifier/stride combination.
-        // Log the exact values: they are what eglCreateImageKHR receives.
-        warn!(
-            "anland: binding consumer dmabuf {}x{} format={:?} modifier={:?} strides={:?} offsets={:?}",
-            dmabuf.width(),
-            dmabuf.height(),
-            dmabuf.format().code,
-            dmabuf.format().modifier,
-            dmabuf.strides().collect::<Vec<_>>(),
-            dmabuf.offsets().collect::<Vec<_>>()
-        );
+        // These values are what eglCreateImageKHR receives; keep them behind
+        // ANLAND_DEBUG_DMABUF because this runs once per frame.
+        if debug_dmabuf() {
+            debug!(
+                "anland: binding consumer dmabuf {}x{} format={:?} modifier={:?} strides={:?} offsets={:?}",
+                dmabuf.width(),
+                dmabuf.height(),
+                dmabuf.format().code,
+                dmabuf.format().modifier,
+                dmabuf.strides().collect::<Vec<_>>(),
+                dmabuf.offsets().collect::<Vec<_>>()
+            );
+        }
         // The consumer's buffer arrives as a raw fd over the socket. Validate it
         // right before EGL uses it: a stale or wrongly-owned fd makes
         // eglCreateImageKHR fail with EGL_BAD_PARAMETER and surfaces only as
         // "Failed to convert between dmabuf and EGLImage".
-        for (plane, handle) in dmabuf.handles().enumerate() {
-            let fd = handle.as_raw_fd();
-            let link = std::fs::read_link(format!("/proc/self/fd/{fd}"));
-            let meta = std::fs::metadata(format!("/proc/self/fd/{fd}"));
-            warn!(
-                "anland: dmabuf plane {plane} fd={fd} target={:?} size={:?}",
-                link.as_deref().map(|p| p.display().to_string()),
-                meta.as_ref().map(|m| m.len()).ok()
-            );
+        if debug_dmabuf() {
+            for (plane, handle) in dmabuf.handles().enumerate() {
+                let fd = handle.as_raw_fd();
+                let link = std::fs::read_link(format!("/proc/self/fd/{fd}"));
+                let meta = std::fs::metadata(format!("/proc/self/fd/{fd}"));
+                debug!(
+                    "anland: dmabuf plane {plane} fd={fd} target={:?} size={:?}",
+                    link.as_deref().map(|p| p.display().to_string()),
+                    meta.as_ref().map(|m| m.len()).ok()
+                );
+            }
         }
         let mut target = match renderer.bind(&mut dmabuf) {
             Ok(target) => target,
