@@ -21,6 +21,19 @@ for v in ANLAND_GPU_PROFILE MESA_LOADER_DRIVER_OVERRIDE GALLIUM_DRIVER \
     printf '%-32s %s\n' "$v" "${!v:-<unset>}"
 done
 
+say 'identity and access'
+id
+for n in /dev/mali0 /dev/dma_heap/system; do
+    if [[ -e $n ]]; then
+        if [[ -r $n && -w $n ]]; then
+            printf '%s: readable+writable\n' "$n"
+        else
+            printf '%s: PERMISSION DENIED for this user (group: %s)\n' "$n" \
+                "$(stat -c %G "$n")"
+        fi
+    fi
+done
+
 say 'device nodes'
 for n in /dev/mali0 /dev/dma_heap/system /dev/kgsl-3d0 /dev/dri/renderD128; do
     if [[ -e $n ]]; then
@@ -50,18 +63,32 @@ done
 printf 'selected: %s\n' "${VK_ICD_FILENAMES:-${VK_DRIVER_FILES:-<none>}}"
 
 say 'PanVK library'
-ls -l /usr/lib/libvulkan_panfrost*.so* /usr/lib/*/libvulkan_panfrost*.so* 2>/dev/null || echo 'libvulkan_panfrost*.so not found'
+for f in /usr/lib/libvulkan_panfrost*.so* /usr/lib/*/libvulkan_panfrost*.so*; do
+    [[ -e $f ]] || continue
+    ls -l "$f"
+    if [[ -L $f && ! -e $(readlink -f "$f") ]]; then
+        echo "  DANGLING -> $(readlink "$f")"
+    fi
+done
+ldd /usr/lib/libvulkan_panfrost_kbase.so 2>/dev/null | grep -E 'not found|gallium|vulkan' || true
 
 say 'Gallium drivers (dri)'
 for d in /usr/lib/dri /usr/lib/*/dri /usr/local/lib/dri; do
     [[ -d $d ]] || continue
     ls -l "$d"/zink_dri.so "$d"/panfrost_dri.so 2>/dev/null
+    ldd "$d/libdril_dri.so" 2>/dev/null | grep -E 'not found|gallium|vulkan' || true
 done
 printf 'LIBGL_DRIVERS_PATH=%s\n' "${LIBGL_DRIVERS_PATH:-<unset>}"
 
 say 'EGL / GLVND'
-ls -l /usr/lib/libEGL.so.1 /usr/lib/*/libEGL.so.1 2>/dev/null || echo 'libEGL.so.1 not found'
-ls -l /usr/lib/libEGL_mesa.so.0 /usr/lib/*/libEGL_mesa.so.0 2>/dev/null || echo 'libEGL_mesa.so.0 not found'
+for f in /usr/lib/libEGL.so.1 /usr/lib/*/libEGL.so.1 \
+    /usr/lib/libEGL_mesa.so.0 /usr/lib/*/libEGL_mesa.so.0; do
+    [[ -e $f ]] || continue
+    ls -l "$f"
+    if [[ -L $f && ! -e $(readlink -f "$f") ]]; then
+        echo "  DANGLING -> $(readlink "$f")"
+    fi
+done
 ls -l /usr/share/glvnd/egl_vendor.d/*.json 2>/dev/null || echo 'no GLVND EGL vendor JSON'
 
 say 'libgallium'
