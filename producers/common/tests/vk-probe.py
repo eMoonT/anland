@@ -74,6 +74,7 @@ VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO = 1000072000
 VK_IMAGE_TYPE_2D = 1
 VK_FORMAT_R8G8B8A8_UNORM = 37
 VK_IMAGE_TILING_OPTIMAL = 0
+VK_IMAGE_TILING_LINEAR = 1
 VK_IMAGE_USAGE_TRANSFER_SRC_BIT = 0x00000001
 VK_IMAGE_LAYOUT_UNDEFINED = 0
 VK_SAMPLE_COUNT_1_BIT = 1
@@ -350,7 +351,7 @@ def import_test(vk, phys, mib, type_index):
     return res
 
 
-def image_dedicated_import_test(vk, phys, width, height, type_index):
+def image_dedicated_import_test(vk, phys, width, height, type_index, linear=False):
     """Create an external image, then import a dma-buf as its dedicated memory."""
     import os
 
@@ -415,7 +416,7 @@ def image_dedicated_import_test(vk, phys, width, height, type_index):
         mipLevels=1,
         arrayLayers=1,
         samples=VK_SAMPLE_COUNT_1_BIT,
-        tiling=VK_IMAGE_TILING_OPTIMAL,
+        tiling=VK_IMAGE_TILING_LINEAR if linear else VK_IMAGE_TILING_OPTIMAL,
         usage=VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
         sharingMode=VK_SHARING_MODE_EXCLUSIVE,
         initialLayout=VK_IMAGE_LAYOUT_UNDEFINED,
@@ -709,7 +710,9 @@ def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False, imp
             if dedicated_mib is not None:
                 dedicated_import_test(vk, handle, dedicated_mib, alloc_type)
             if image_dedicated:
-                image_dedicated_import_test(vk, handle, 3008, 2120, alloc_type)
+                image_dedicated_import_test(
+                    vk, handle, 3008, 2120, alloc_type, "--linear" in sys.argv[1:]
+                )
     else:
         print("no physical devices: PanVK did not open a kbase node")
         print("check /dev/mali0 permissions and dmesg for kbase errors")
