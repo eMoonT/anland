@@ -153,8 +153,11 @@ build_dir() {
 }
 
 meson_args() {
-    local platforms=wayland,surfaceless
-    [[ $WITH_X11 == 1 ]] && platforms=x11,wayland,surfaceless
+    # `platforms` selects WSI platforms only (auto|x11|wayland|haiku|android|
+    # windows|macos). EGL's surfaceless platform is always built and selected
+    # through EGL_PLATFORM_SURFACELESS_MESA, so it must not be listed here.
+    local platforms=wayland
+    [[ $WITH_X11 == 1 ]] && platforms=x11,wayland
     printf '%s\n' \
         "-Dprefix=$PREFIX" \
         "-Dlibdir=$libdir" \
@@ -200,6 +203,10 @@ do_build() {
         meson setup --reconfigure "$bdir" "$SRC" "${args[@]}" ||
             die 'meson reconfigure failed'
     else
+        if [[ -d $bdir ]]; then
+            log "removing stale build directory: $bdir"
+            rm -rf -- "$bdir"
+        fi
         meson setup "$bdir" "$SRC" "${args[@]}" || die 'meson setup failed'
     fi
     ninja -C "$bdir" -j "$JOBS" || die 'ninja build failed'
