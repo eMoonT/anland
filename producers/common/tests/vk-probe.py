@@ -14,6 +14,7 @@ Usage:
   python3 vk-probe.py --ext              list device extensions
   python3 vk-probe.py --alloc=24         allocate 24 MiB on memory type 0
   python3 vk-probe.py --alloc=24 --type=1
+  python3 vk-probe.py --alloc=24 --address   (with VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT)
   VK_LOADER_DEBUG=error,warn python3 vk-probe.py
 """
 
@@ -55,6 +56,8 @@ class VkInstanceCreateInfo(ctypes.Structure):
 VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO = 2
 VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO = 3
 VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO = 5
+VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_FLAGS_INFO = 1000060000
+VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT = 0x00000002
 
 
 class VkDeviceQueueCreateInfo(ctypes.Structure):
@@ -80,6 +83,15 @@ class VkDeviceCreateInfo(ctypes.Structure):
         ("enabledExtensionCount", ctypes.c_uint32),
         ("ppEnabledExtensionNames", ctypes.c_void_p),
         ("pEnabledFeatures", ctypes.c_void_p),
+    ]
+
+
+class VkMemoryAllocateFlagsInfo(ctypes.Structure):
+    _fields_ = [
+        ("sType", ctypes.c_int32),
+        ("pNext", ctypes.c_void_p),
+        ("flags", ctypes.c_uint32),
+        ("deviceMask", ctypes.c_uint32),
     ]
 
 
@@ -158,7 +170,7 @@ def print_extensions(vk, phys):
         print(f"  {n}")
 
 
-def alloc_test(vk, phys, mib, type_index):
+def alloc_test(vk, phys, mib, type_index, device_address=False):
     prio = ctypes.c_float(1.0)
     queue = VkDeviceQueueCreateInfo(
         sType=VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
@@ -194,21 +206,32 @@ def alloc_test(vk, phys, mib, type_index):
     if res != 0:
         return res
 
+    flags_info = None
+    if device_address:
+        flags_info = VkMemoryAllocateFlagsInfo(
+            sType=VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_FLAGS_INFO,
+            flags=VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT,
+            deviceMask=1,
+        )
     alloc = VkMemoryAllocateInfo(
         sType=VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+        pNext=ctypes.cast(ctypes.pointer(flags_info), ctypes.c_void_p)
+        if flags_info is not None
+        else None,
         allocationSize=mib * 1024 * 1024,
         memoryTypeIndex=type_index,
     )
     mem = ctypes.c_void_p()
     res = vk.vkAllocateMemory(device, ctypes.byref(alloc), None, ctypes.byref(mem))
-    print(f"vkAllocateMemory({mib} MiB, type {type_index}) -> {res}")
+    suffix = " +DEVICE_ADDRESS" if device_address else ""
+    print(f"vkAllocateMemory({mib} MiB, type {type_index}{suffix}) -> {res}")
     if res == 0:
         vk.vkFreeMemory(device, mem, None)
     vk.vkDestroyDevice(device, None)
     return res
 
 
-def main(alloc_mib=None, alloc_type=0, show_ext=False):
+def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False):
     name = ctypes.util.find_library("vulkan") or "libvulkan.so.1"
     try:
         vk = ctypes.CDLL(name)
@@ -291,7 +314,7 @@ def main(alloc_mib=None, alloc_type=0, show_ext=False):
             if show_ext:
                 print_extensions(vk, handle)
             if alloc_mib is not None:
-                alloc_test(vk, handle, alloc_mib, alloc_type)
+                alloc_test(vk, handle, alloc_mib, alloc_type, device_address)
     else:
         print("no physical devices: PanVK did not open a kbase node")
         print("check /dev/mali0 permissions and dmesg for kbase errors")
@@ -319,4 +342,11 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(0)
     _mib, _type = parse_alloc(sys.argv[1:])
-    sys.exit(main(_mib, _type, "--ext" in sys.argv[1:]))
+    sys.exit(
+        main(
+            _mib,
+            _type,
+            "--ext" in sys.argv[1:],
+            "--address" in sys.argv[1:],
+        )
+    )
