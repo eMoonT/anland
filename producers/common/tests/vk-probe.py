@@ -11,6 +11,9 @@ an instance and enumerates physical devices, so it reports:
 
 Usage:
   python3 vk-probe.py
+  python3 vk-probe.py --ext              list device extensions
+  python3 vk-probe.py --alloc=24         allocate 24 MiB on memory type 0
+  python3 vk-probe.py --alloc=24 --type=1
   VK_LOADER_DEBUG=error,warn python3 vk-probe.py
 """
 
@@ -89,6 +92,13 @@ class VkMemoryAllocateInfo(ctypes.Structure):
     ]
 
 
+class VkExtensionProperties(ctypes.Structure):
+    _fields_ = [
+        ("extensionName", ctypes.c_char * 256),
+        ("specVersion", ctypes.c_uint32),
+    ]
+
+
 class VkMemoryType(ctypes.Structure):
     _fields_ = [
         ("propertyFlags", ctypes.c_uint32),
@@ -122,6 +132,30 @@ class VkPhysicalDeviceProperties(ctypes.Structure):
         ("deviceName", ctypes.c_char * 256),
         ("pipelineCacheUUID", ctypes.c_uint8 * 16),
     ]
+
+
+def print_extensions(vk, phys):
+    vk.vkEnumerateDeviceExtensionProperties.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_char_p,
+        ctypes.POINTER(ctypes.c_uint32),
+        ctypes.c_void_p,
+    ]
+    vk.vkEnumerateDeviceExtensionProperties.restype = ctypes.c_int
+    count = ctypes.c_uint32(0)
+    res = vk.vkEnumerateDeviceExtensionProperties(phys, None, ctypes.byref(count), None)
+    if res != 0:
+        print(f"vkEnumerateDeviceExtensionProperties -> {res}")
+        return
+    props = (VkExtensionProperties * count.value)()
+    res = vk.vkEnumerateDeviceExtensionProperties(phys, None, ctypes.byref(count), props)
+    if res != 0:
+        print(f"vkEnumerateDeviceExtensionProperties(2) -> {res}")
+        return
+    names = sorted(p.extensionName.decode(errors="replace") for p in props)
+    print(f"device extensions: {len(names)}")
+    for n in names:
+        print(f"  {n}")
 
 
 def alloc_test(vk, phys, mib, type_index):
@@ -174,7 +208,7 @@ def alloc_test(vk, phys, mib, type_index):
     return res
 
 
-def main(alloc_mib=None, alloc_type=0):
+def main(alloc_mib=None, alloc_type=0, show_ext=False):
     name = ctypes.util.find_library("vulkan") or "libvulkan.so.1"
     try:
         vk = ctypes.CDLL(name)
@@ -254,6 +288,8 @@ def main(alloc_mib=None, alloc_type=0):
                     f"      type {t}: heap={mt.heapIndex} "
                     f"flags=0x{mt.propertyFlags:x}"
                 )
+            if show_ext:
+                print_extensions(vk, handle)
             if alloc_mib is not None:
                 alloc_test(vk, handle, alloc_mib, alloc_type)
     else:
@@ -283,4 +319,4 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(0)
     _mib, _type = parse_alloc(sys.argv[1:])
-    sys.exit(main(_mib, _type))
+    sys.exit(main(_mib, _type, "--ext" in sys.argv[1:]))
