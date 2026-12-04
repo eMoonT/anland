@@ -91,6 +91,54 @@ app/build/outputs/apk/plain/release/app-plain-release.apk
 | `assemblePlainRelease` | `plain/release/` | 日常使用，体积小 |
 | `assembleTracyRelease` | `tracy/release/` | 带 Tracy 性能分析，多 INTERNET 权限 |
 
+## aarch64 主机：官方 NDK 跑不了（先看这一节）
+
+Google 的 NDK 只提供 **x86_64 Linux 主机**版本，没有 `linux-aarch64`：
+
+```sh
+# 官方下载地址里不存在 aarch64 包
+curl -I https://dl.google.com/android/repository/android-ndk-r29-linux-aarch64.zip
+# -> 404
+```
+
+所以在 Arch Linux ARM 上，`sdkmanager "ndk;29.0.13113456"` 装下来的
+`prebuilt/linux-x86_64/bin/clang` 无法执行，报：
+
+```
+cannot execute binary file: Exec format error
+```
+
+三条可行路线：
+
+### 路线 1：用仓库自带的 GitHub Actions（最省事）
+
+`.github/workflows/build.yml` 在任意分支 push 时都会构建两个 APK 并上传
+artifact，不需要本机装 NDK。推到你自己的 fork：
+
+```sh
+git push origin dimensity-mali
+```
+
+然后在 `https://github.com/<你>/anland/actions` 里下载
+`anland-v5` / `anland-v5-tracy` 两个产物。
+
+### 路线 2：qemu-user-static 运行 x86_64 NDK
+
+让内核用 binfmt 把 x86_64 二进制交给 qemu 执行，编译能用但明显变慢：
+
+```sh
+yay -S qemu-user-static-bin        # 或 qemu-user-static + binfmt 注册
+# 确认已注册
+ls /proc/sys/fs/binfmt_misc/ | grep -i qemu
+# 测试
+$ANDROID_HOME/ndk/29.0.13113456/toolchains/llvm/prebuilt/linux-x86_64/bin/clang --version
+```
+
+### 路线 3：社区 aarch64 NDK
+
+Termux 维护了一套 aarch64 原生 NDK，但只适配 Termux 自己的 prefix，
+和 Arch 的 glibc 环境不通用。要在 Arch 上用需要自己重建，成本高于路线 1。
+
 ## aarch64 主机：不要用 SDK 自带的 CMake
 
 `cmake;3.22.1` 这类 SDK 包**只有 x86_64 版本**。在 Arch Linux ARM 上会报：
