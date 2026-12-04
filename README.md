@@ -43,8 +43,10 @@ MediaTek support needs a Mesa fork with the PanVK kbase backend:
 
 ```sh
 cd producers/mesa-kbase
-./build.sh --check          # verify meson/ninja/mako/yaml
-sudo ./build.sh --install   # build, install, apt-mark hold
+./build.sh --check                 # verify meson/ninja/mako/yaml
+./build.sh --package arch          # Arch: .pkg.tar.zst for pacman -U
+sudo ./build.sh --install          # or install into /usr directly
+sudo ./build.sh --package deb      # Debian/Ubuntu: .deb
 ```
 
 Full details, the compositor support matrix (KWin 6.8+ / niri / denial work,

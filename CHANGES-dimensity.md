@@ -17,7 +17,7 @@ render node**。原代码在启动器里写死 `ANLAND_DRM_DEVICE=/dev/dri/rende
 | 文件 | 作用 |
 |---|---|
 | `producers/common/startup/gpu-profile.sh` | 新增。探测 `adreno-kgsl` / `mali-kbase` / `mali-panthor` / `software`，导出对应环境与能力标志（`ANLAND_GPU_HAS_DRM_NODE` 等） |
-| `producers/mesa-kbase/build.sh` | 新增。拉取并构建 PanVK kbase Mesa，`--check` / `--install` / `--ref` |
+| `producers/mesa-kbase/build.sh` | 新增。标准 Meson 构建 PanVK kbase Mesa，不依赖上游 `build.sh --deb`；`--build` / `--install` / `--package arch|deb` / `--repo alhkxsj|funnymdzz` / `--dry-run` |
 | `producers/common/tests/gpu-profile-test.sh` | 新增。30 项探测单元测试（mock root） |
 | `producers/common/tests/launcher-integration-test.sh` | 新增。41 项启动器接入测试（含真实执行注入块） |
 | 15 个 producer 启动脚本 | 用 `gpu-profile.sh` 取代硬编码 kgsl；按能力标志决定是否要求 render node |

@@ -34,20 +34,48 @@
 
 ## 3. 构建并安装 Mesa
 
+`producers/mesa-kbase/build.sh` 使用标准 Meson，不再调用上游 fork 的
+`build.sh --deb`，因此 Arch 上不需要 dpkg：
+
 ```sh
 cd producers/mesa-kbase
-./build.sh --check          # 检查 meson/ninja/mako/yaml
-./build.sh                  # 产出 mesa-panvk-kbase_*_arm64.deb
-sudo ./build.sh --install   # 安装并 apt-mark hold
+./build.sh --check                 # 检查 meson/ninja/mako/yaml
+./build.sh --dry-run               # 只打印 Meson 命令，不克隆不编译
+./build.sh --build                 # 配置 + 编译
+sudo ./build.sh --install          # meson install 到 /usr
+sudo ./build.sh --package arch     # 产出 .pkg.tar.zst（pacman -U）
+sudo ./build.sh --package deb      # 产出 .deb（Debian/Ubuntu）
 ```
 
-默认跟随 `Alhkxsj/mesa` 的 `main` 分支，可用 `--ref dimensity-9300` 切换。
-安装后应存在：
+构建同时启用 PanVK、Gallium（panfrost + zink）与 EGL/GLES2——anland 的 GL 走
+Zink，只构建 Vulkan ICD 不够。
+
+源码选择：
+
+```sh
+./build.sh --repo alhkxsj          # 默认：带 dma-buf / WSI，anland 零拷贝需要
+./build.sh --repo funnymdzz        # 纯 Meson 的 kbase 分支，WSI 尚未实现
+./build.sh --repo https://.../mesa --ref some-branch
+```
+
+`funnymdzz/mesa` 的 kbase 后端把 dma-buf 导入与 WSI 列为 future work，能点亮
+Vulkan 但合成器拿不到可导入的缓冲，适合验证驱动而不是日常桌面。
+
+安装与打包都会把产物重命名，避免覆盖发行版自带的 panfrost 驱动：
 
 ```
-/usr/lib/aarch64-linux-gnu/libvulkan_panfrost_kbase.so
-/usr/share/vulkan/icd.d/panfrost_kbase_icd.aarch64.json
+/usr/lib/<libdir>/libvulkan_panfrost_kbase.so
+/usr/share/vulkan/icd.d/panfrost_kbase_icd.<arch>.json
 ```
+
+Arch 上安装本地包：
+
+```sh
+sudo pacman -U --overwrite '/usr/lib/*' mesa-panvk-kbase-*.pkg.tar.zst
+```
+
+`--overwrite` 是必要的：EGL/Gallium 的库名与发行版 `mesa` 相同，pacman 会报
+文件冲突；Vulkan 驱动与 ICD 已重命名，不会冲突。
 
 ## 4. 启动器行为
 

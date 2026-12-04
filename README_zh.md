@@ -35,8 +35,10 @@ Anland 支持两条 GPU 栈。所有 producer 启动脚本都通过
 
 ```sh
 cd producers/mesa-kbase
-./build.sh --check          # 检查 meson/ninja/mako/yaml
-sudo ./build.sh --install   # 构建、安装并 apt-mark hold
+./build.sh --check                 # 检查 meson/ninja/mako/yaml
+./build.sh --package arch          # Arch：产出 .pkg.tar.zst，用 pacman -U
+sudo ./build.sh --install          # 或直接安装到 /usr
+sudo ./build.sh --package deb      # Debian/Ubuntu：产出 .deb
 ```
 
 完整说明、合成器支持矩阵（KWin 6.8+ / niri / denial 可用，KWin 6.7 与

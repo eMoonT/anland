@@ -1,55 +1,48 @@
 #!/usr/bin/env bash
 #
-# build.sh — build and install the PanVK kbase Mesa fork for MediaTek Dimensity
-# (Arm Mali) SoCs, which expose the GPU only through /dev/mali0 and have no DRM
-# render node for anland's compositors.
+# build.sh — build the PanVK kbase Mesa (MediaTek Dimensity / Arm Mali) for
+# anland, with plain Meson and native Arch/Debian packaging.
 #
-# The fork is https://github.com/Alhkxsj/mesa (docs/panvk-kbase/). It provides
-# libvulkan_panfrost_kbase.so + panfrost_kbase_icd.aarch64.json; GL/GLES is
-# reached through Zink on top of that Vulkan driver.
+# It does not call any fork-specific helper script and does not depend on
+# dpkg-deb being present on an Arch system: the same Meson build feeds
+# `meson install`, a `.pkg.tar.zst` (pacman) or a `.deb`.
 #
 # Usage:
-#   ./build.sh --check            verify tools and source tree only
-#   ./build.sh                    build the release .deb (no install)
-#   ./build.sh --install          build, install, apt-mark hold
-#   ./build.sh --ref dimensity-9300
-#   ./build.sh --clean
+#   ./build.sh --check                  verify tools, no build
+#   ./build.sh --build                  configure + compile
+#   ./build.sh --install                build, then `meson install` (root)
+#   ./build.sh --package auto|arch|deb  build, then produce a native package
+#   ./build.sh --clean                  remove the build tree
+#   ./build.sh --dry-run                print the Meson command only
 #
-# Environment:
-#   MESA_KBASE_REPO   git URL (default https://github.com/Alhkxsj/mesa)
-#   MESA_KBASE_REF    branch or tag (default main)
-#   MESA_KBASE_SRC    source checkout (default ../mesa-kbase-src)
-#   JOBS              parallel build jobs
+# Sources:
+#   --repo alhkxsj | funnymdzz | <git-url>   default: alhkxsj
+#   --ref REF                               default: main
+#
+# Notes:
+#   * Alhkxsj/mesa ships the PanVK kbase backend *with* dma-buf/WSI support,
+#     which anland's zero-copy path needs. funnymdzz/mesa builds with the same
+#     Meson options but its kbase backend documents dma-buf import and WSI as
+#     future work, so it is only useful for bring-up.
+#   * The build enables Gallium (panfrost + zink), EGL and GLES2 as well as
+#     PanVK, because anland reaches GL through Zink on top of PanVK.
 set -euo pipefail
 
 HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-REPO=${MESA_KBASE_REPO:-https://github.com/Alhkxsj/mesa}
-REF=${MESA_KBASE_REF:-main}
 SRC=${MESA_KBASE_SRC:-$HERE/../mesa-kbase-src}
 JOBS=${JOBS:-$(nproc 2>/dev/null || echo 4)}
-ICD=/usr/share/vulkan/icd.d/panfrost_kbase_icd.aarch64.json
-
+PREFIX=${MESA_KBASE_PREFIX:-/usr}
+REF=main
+REPO_NAME=alhkxsj
 MODE=build
-for arg in "$@"; do
-    case $arg in
-    --check) MODE=check ;;
-    --install) MODE=install ;;
-    --clean) MODE=clean ;;
-    --help | -h)
-        sed -n '2,25p' "$0"
-        exit 0
-        ;;
-    --ref)
-        shift
-        REF=${1:?--ref needs a value}
-        ;;
-    --ref=*) REF=${arg#--ref=} ;;
-    *)
-        printf 'mesa-kbase: unknown argument: %s\n' "$arg" >&2
-        exit 2
-        ;;
-    esac
-done
+PKG_FORMAT=auto
+DRY_RUN=0
+EXTRA_MESON=()
+WITH_X11=1
+WITH_LLVM=1
+
+REPO_ALHKXSJ=https://github.com/Alhkxsj/mesa
+REPO_FUNNYMDZZ=https://github.com/funnymdzz/mesa
 
 log() { printf 'mesa-kbase: %s\n' "$*" >&2; }
 die() {
@@ -57,76 +50,321 @@ die() {
     exit 1
 }
 
-need() {
-    command -v "$1" >/dev/null 2>&1 || die "missing tool: $1"
+usage() {
+    sed -n '2,32p' "$0"
 }
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+    --check) MODE=check ;;
+    --build) MODE=build ;;
+    --install) MODE=install ;;
+    --clean) MODE=clean ;;
+    --dry-run) DRY_RUN=1 ;;
+    --package) PKG_FORMAT=${2:?--package needs auto|arch|deb}; MODE=package; shift ;;
+    --package=*) PKG_FORMAT=${1#*=}; MODE=package ;;
+    --repo) REPO_NAME=${2:?--repo needs a value}; shift ;;
+    --repo=*) REPO_NAME=${1#*=} ;;
+    --ref) REF=${2:?--ref needs a value}; shift ;;
+    --ref=*) REF=${1#*=} ;;
+    --prefix) PREFIX=${2:?--prefix needs a value}; shift ;;
+    --prefix=*) PREFIX=${1#*=} ;;
+    --jobs | -j) JOBS=${2:?--jobs needs a value}; shift ;;
+    --meson-arg) EXTRA_MESON+=("${2:?--meson-arg needs a value}"); shift ;;
+    --meson-arg=*) EXTRA_MESON+=("${1#*=}") ;;
+    --no-x11) WITH_X11=0 ;;
+    --no-llvm) WITH_LLVM=0 ;;
+    --help | -h)
+        usage
+        exit 0
+        ;;
+    *)
+        die "unknown argument: $1"
+        ;;
+    esac
+    shift
+done
+
+case $REPO_NAME in
+alhkxsj) REPO=$REPO_ALHKXSJ ;;
+funnymdzz) REPO=$REPO_FUNNYMDZZ ;;
+http*) REPO=$REPO_NAME ;;
+*) die "unknown --repo '$REPO_NAME' (alhkxsj | funnymdzz | git URL)" ;;
+esac
+
+[[ $PKG_FORMAT == auto || $PKG_FORMAT == arch || $PKG_FORMAT == deb ]] ||
+    die "--package expects auto, arch or deb"
+
+# Arch uses /usr/lib; Debian multiarch uses /usr/lib/<triplet>.
+libdir=lib
+for d in /usr/lib/*-linux-gnu; do
+    if [[ -d $d ]]; then
+        libdir=lib/${d##*/}
+        break
+    fi
+done
+
+host_arch=$(uname -m)
+case $host_arch in
+aarch64 | arm64) pkg_arch=aarch64 deb_arch=arm64 ;;
+x86_64) pkg_arch=x86_64 deb_arch=amd64 ;;
+*) pkg_arch=$host_arch deb_arch=$host_arch ;;
+esac
 
 check_deps() {
     local missing=0 t
     for t in git meson ninja python3 pkg-config; do
-        if ! command -v "$t" >/dev/null 2>&1; then
+        command -v "$t" >/dev/null 2>&1 || {
             printf 'missing: %s\n' "$t" >&2
             missing=1
-        fi
+        }
     done
     python3 -c 'import mako, yaml' 2>/dev/null || {
-        printf 'missing: python modules mako and yaml (pip install mako pyyaml)\n' >&2
+        printf 'missing: python modules mako and yaml (python-mako / python-yaml)\n' >&2
         missing=1
     }
-    [[ -e /dev/mali0 ]] || log 'warning: /dev/mali0 is absent; the build can still run'
+    [[ -e /dev/mali0 ]] || log 'warning: /dev/mali0 absent; the build itself still works'
     [[ $missing == 0 ]] || die 'install the missing build dependencies first'
-    log 'dependencies look complete'
+    log "tools ok (libdir=$libdir, arch=$pkg_arch, jobs=$JOBS)"
+}
+
+fetch_source() {
+    if [[ ! -d $SRC/.git ]]; then
+        log "cloning $REPO ($REF) into $SRC"
+        git clone --depth 1 --branch "$REF" "$REPO" "$SRC" ||
+            die 'clone failed; check --repo/--ref'
+    else
+        local current
+        current=$(git -C "$SRC" remote get-url origin 2>/dev/null || true)
+        if [[ $current != "$REPO" ]]; then
+            log "switching origin: $current -> $REPO"
+            git -C "$SRC" remote set-url origin "$REPO"
+        fi
+        log "updating $SRC to $REF"
+        git -C "$SRC" fetch --depth 1 origin "$REF" || die 'fetch failed'
+        git -C "$SRC" checkout -q FETCH_HEAD || die 'checkout failed'
+    fi
+    [[ -f $SRC/meson.build ]] || die "not a Mesa tree: $SRC"
+}
+
+build_dir() {
+    local tag=${REPO_NAME//\//-}
+    printf '%s/build-%s\n' "$SRC" "$tag"
+}
+
+meson_args() {
+    local platforms=wayland,surfaceless
+    [[ $WITH_X11 == 1 ]] && platforms=x11,wayland,surfaceless
+    printf '%s\n' \
+        "-Dprefix=$PREFIX" \
+        "-Dlibdir=$libdir" \
+        "-Dplatforms=$platforms" \
+        "-Dvulkan-drivers=panfrost" \
+        "-Dpanfrost-kmds=kbase,panthor" \
+        "-Dgallium-drivers=panfrost,zink" \
+        "-Dopengl=true" \
+        "-Dgles1=disabled" \
+        "-Dgles2=enabled" \
+        "-Degl=enabled" \
+        "-Dglx=disabled" \
+        "-Dbuildtype=debugoptimized" \
+        "-Ddebug=false" \
+        "-Doptimization=3" \
+        "-Db_ndebug=true" \
+        "-Dbuild-tests=false" \
+        "-Dpanfrost-disassemble=true"
+    if [[ $WITH_LLVM == 1 ]]; then
+        printf '%s\n' "-Dllvm=enabled"
+    else
+        printf '%s\n' "-Dllvm=disabled"
+    fi
+    if [[ ${#EXTRA_MESON[@]} -gt 0 ]]; then
+        printf '%s\n' "${EXTRA_MESON[@]}"
+    fi
+}
+
+do_build() {
+    local bdir
+    bdir=$(build_dir)
+    mapfile -t args < <(meson_args)
+    if [[ $DRY_RUN == 1 ]]; then
+        printf 'meson setup %s \\\n' "$bdir"
+        local a
+        for a in "${args[@]}"; do
+            printf '  %s \\\n' "$a"
+        done
+        printf '\nninja -C %s -j %s\n' "$bdir" "$JOBS"
+        return 0
+    fi
+    if [[ -f $bdir/build.ninja ]]; then
+        meson setup --reconfigure "$bdir" "$SRC" "${args[@]}" ||
+            die 'meson reconfigure failed'
+    else
+        meson setup "$bdir" "$SRC" "${args[@]}" || die 'meson setup failed'
+    fi
+    ninja -C "$bdir" -j "$JOBS" || die 'ninja build failed'
+    log "build finished: $bdir"
+}
+
+mesa_version() {
+    local v
+    v=$(tr -d '[:space:]' <"$SRC/VERSION" 2>/dev/null || true)
+    printf '%s' "${v:-26.3.0-devel}"
+}
+
+# Rename the PanVK driver and its ICD so a distro-installed mesa keeps its own
+# libvulkan_panfrost.so / panfrost_icd.json. anland then selects ours by the
+# panfrost_kbase_icd name (gpu-profile.sh looks for exactly that).
+rename_kbase_artifacts() {
+    local root=$1 so icd
+    so=$root$PREFIX/$libdir/libvulkan_panfrost.so
+    if [[ -f $so ]]; then
+        mv -- "$so" "${so%/*}/libvulkan_panfrost_kbase.so"
+    fi
+    icd=$root$PREFIX/share/vulkan/icd.d/panfrost_icd.$pkg_arch.json
+    [[ -f $icd ]] || icd=$root$PREFIX/share/vulkan/icd.d/panfrost_icd.json
+    if [[ -f $icd ]]; then
+        sed -i 's#libvulkan_panfrost\.so#libvulkan_panfrost_kbase.so#' "$icd"
+        mv -- "$icd" "${icd%/*}/panfrost_kbase_icd.$pkg_arch.json"
+        log "ICD: ${icd%/*}/panfrost_kbase_icd.$pkg_arch.json"
+    else
+        log 'warning: no panfrost ICD was installed'
+    fi
+}
+
+stage_tree() {
+    local stage=$1 bdir
+    bdir=$(build_dir)
+    DESTDIR=$stage meson install -C "$bdir" --no-rebuild ||
+        die 'meson install into the staging tree failed'
+    rename_kbase_artifacts "$stage"
+}
+
+package_arch() {
+    local stage out ver size
+    stage=$(mktemp -d)
+    out=$PWD
+    ver=$(mesa_version)
+    stage_tree "$stage"
+    size=$(du -sb --apparent-size "$stage" | cut -f1)
+    cat >"$stage/.PKGINFO" <<EOF
+pkgname = mesa-panvk-kbase
+pkgbase = mesa-panvk-kbase
+pkgver = ${ver}-1
+pkgdesc = Mesa PanVK kbase (MediaTek Mali) for Anland
+url = $REPO
+builddate = $(date +%s)
+packager = anland
+size = $size
+arch = $pkg_arch
+license = MIT
+depend = glibc
+depend = libdrm
+depend = zlib
+depend = expat
+depend = libxcb
+depend = wayland
+depend = vulkan-icd-loader
+EOF
+    local pkg=$out/mesa-panvk-kbase-${ver}-1-$pkg_arch.pkg.tar.zst
+    tar --zstd -cf "$pkg" -C "$stage" .PKGINFO usr ||
+        die 'tar failed (is zstd installed?)'
+    rm -rf -- "$stage"
+    log "package: $pkg"
+    log "install with: sudo pacman -U $pkg"
+}
+
+package_deb() {
+    local stage out ver
+    stage=$(mktemp -d)
+    out=$PWD
+    ver=$(mesa_version)
+    stage_tree "$stage"
+    mkdir -p "$stage/DEBIAN"
+    cat >"$stage/DEBIAN/control" <<EOF
+Package: mesa-panvk-kbase
+Version: $ver-1
+Section: libs
+Priority: optional
+Architecture: $deb_arch
+Maintainer: anland <build@localhost>
+Depends: libc6, libdrm2, zlib1g, libexpat1, libxcb1, libwayland-client0
+Description: Mesa PanVK kbase (MediaTek Mali) for Anland
+ Mesa with the PanVK kbase backend for vendor mali_kbase (/dev/mali0),
+ built for the Anland display protocol.
+EOF
+    local pkg=$out/mesa-panvk-kbase_${ver}-1_${deb_arch}.deb
+    dpkg-deb --root-owner-group -Zxz --build "$stage" "$pkg" >/dev/null ||
+        die 'dpkg-deb failed'
+    rm -rf -- "$stage"
+    log "package: $pkg"
+    log "install with: sudo dpkg -i $pkg && sudo apt-mark hold mesa-panvk-kbase"
+}
+
+install_prefix() {
+    local bdir
+    bdir=$(build_dir)
+    [[ $(id -u) == 0 ]] || die "--install needs root (meson install into $PREFIX)"
+    meson install -C "$bdir" --no-rebuild || die 'meson install failed'
+    rename_kbase_artifacts ""
+    ldconfig 2>/dev/null || true
+    log "installed into $PREFIX; ICD: $PREFIX/share/vulkan/icd.d/panfrost_kbase_icd.$pkg_arch.json"
 }
 
 case $MODE in
-check)
-    check_deps
-    if [[ -d $SRC/.git ]]; then
-        log "source tree: $SRC ($(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo unknown))"
-    else
-        log "source tree: $SRC (not cloned yet; ./build.sh will clone $REPO#$REF)"
-    fi
-    if [[ -f $ICD ]]; then log "installed ICD: $ICD"; else log "installed ICD: absent"; fi
-    exit 0
-    ;;
 clean)
-    [[ -d $SRC ]] || {
+    bdir=$(build_dir)
+    [[ -d $bdir ]] || {
         log 'nothing to clean'
         exit 0
     }
-    log "removing $SRC"
-    rm -rf -- "$SRC"
+    log "removing $bdir"
+    rm -rf -- "$bdir"
+    exit 0
+    ;;
+check)
+    check_deps
+    if [[ -d $SRC/.git ]]; then
+        log "source: $SRC ($(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo unknown))"
+    else
+        log "source: $SRC (not cloned; --build will clone $REPO#$REF)"
+    fi
+    log "packaging: arch=$(command -v tar >/dev/null && echo tar) deb=$(command -v dpkg-deb || echo absent)"
     exit 0
     ;;
 esac
 
+# --dry-run prints the exact Meson invocation without cloning a 1 GB tree and
+# without requiring the build tools.
+if [[ $DRY_RUN == 1 ]]; then
+    do_build
+    exit 0
+fi
+
 check_deps
+fetch_source
 
-if [[ ! -d $SRC/.git ]]; then
-    log "cloning $REPO ($REF) into $SRC"
-    git clone --depth 1 --branch "$REF" "$REPO" "$SRC" ||
-        die "clone failed; check MESA_KBASE_REPO/MESA_KBASE_REF"
-else
-    log "updating $SRC to $REF"
-    git -C "$SRC" fetch --depth 1 origin "$REF" || die 'fetch failed'
-    git -C "$SRC" checkout -q FETCH_HEAD || die 'checkout failed'
-fi
-
-[[ -x $SRC/build.sh ]] || die "fork build script missing: $SRC/build.sh"
-log "building Mesa PanVK kbase (jobs=$JOBS)"
-(cd -- "$SRC" && JOBS="$JOBS" ./build.sh --deb) || die 'Mesa build failed'
-
-deb=$(find "$SRC/build/packages" -maxdepth 1 -name 'mesa-panvk-kbase_*_arm64.deb' -print -quit 2>/dev/null || true)
-[[ -n $deb ]] || die 'build produced no mesa-panvk-kbase .deb'
-log "package: $deb"
-
-if [[ $MODE == install ]]; then
-    [[ $(id -u) == 0 ]] || die '--install needs root (dpkg -i)'
-    dpkg -i "$deb" || die 'dpkg install failed'
-    apt-mark hold mesa-panvk-kbase >/dev/null 2>&1 || log 'warning: apt-mark hold failed'
-    [[ -f $ICD ]] || die "installed package did not provide $ICD"
-    log "installed; ICD at $ICD"
-    log 'anland launchers pick this up automatically via gpu-profile.sh (mali-kbase)'
-else
-    log 'not installed; re-run with --install or install the .deb manually'
-fi
+case $MODE in
+build) do_build ;;
+install)
+    do_build
+    install_prefix
+    ;;
+package)
+    do_build
+    if [[ $PKG_FORMAT == auto ]]; then
+        if command -v pacman >/dev/null 2>&1; then
+            PKG_FORMAT=arch
+        elif command -v dpkg-deb >/dev/null 2>&1; then
+            PKG_FORMAT=deb
+        else
+            die 'no pacman or dpkg-deb; use --install'
+        fi
+        log "auto-detected package format: $PKG_FORMAT"
+    fi
+    case $PKG_FORMAT in
+    arch) package_arch ;;
+    deb) package_deb ;;
+    esac
+    ;;
+esac

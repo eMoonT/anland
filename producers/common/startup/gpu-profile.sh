@@ -170,7 +170,9 @@ _anland_gpu_kbase_icd() {
     for f in \
         "$root/usr/share/vulkan/icd.d/panfrost_kbase_icd.aarch64.json" \
         "$root/usr/share/vulkan/icd.d/panfrost_kbase_icd.json" \
-        "$root/etc/vulkan/icd.d/panfrost_kbase_icd.aarch64.json"; do
+        "$root/etc/vulkan/icd.d/panfrost_kbase_icd.aarch64.json" \
+        "$root/usr/share/vulkan/icd.d/panfrost_icd.aarch64.json" \
+        "$root/usr/share/vulkan/icd.d/panfrost_icd.json"; do
         [[ -r $f ]] || continue
         printf '%s\n' "${f#"$root"}"
         return 0
