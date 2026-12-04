@@ -17,6 +17,9 @@ command -v xwayland-satellite >/dev/null 2>&1 || {
     exit 1
 }
 # Select the Anland backend explicitly; do not rely on a login-shell variable.
+# An inherited DISPLAY/WAYLAND_DISPLAY makes niri treat itself as nested and
+# take the winit backend, which then fails to open the X11 display.
+unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET
 export ANLAND=1
 export ANLAND_PRESENT_BACKEND=legacy
 export ANLAND_SOCKET="$SOCK"

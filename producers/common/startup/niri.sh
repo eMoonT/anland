@@ -9,6 +9,9 @@ case ${1:-} in
 esac
 [[ -x $BIN ]] || die "missing compositor: $BIN"
 command -v xwayland-satellite >/dev/null || die 'missing xwayland-satellite'
+# An inherited DISPLAY/WAYLAND_DISPLAY makes niri treat itself as nested and
+# take the winit backend, which then fails to open the X11 display.
+unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET
 export ANLAND=1 ANLAND_SOCKET=${ANLAND_SOCKET:-/run/display.sock}
 # GPU stack: Adreno (kgsl) or Mali (kbase/panthor), detected at runtime.
 _gpu_lib=
