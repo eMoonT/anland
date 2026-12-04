@@ -16,6 +16,7 @@ Usage:
   python3 vk-probe.py --alloc=24 --type=1
   python3 vk-probe.py --alloc=24 --address   (with VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT)
   python3 vk-probe.py --import=24            (import a 24 MiB dma-buf, like Zink)
+  python3 vk-probe.py --alloc=0 --bytes=25507840   (exact Zink allocation size)
   VK_LOADER_DEBUG=error,warn python3 vk-probe.py
 """
 
@@ -263,7 +264,7 @@ def import_test(vk, phys, mib, type_index):
     return res
 
 
-def alloc_test(vk, phys, mib, type_index, device_address=False):
+def alloc_test(vk, phys, mib, type_index, device_address=False, size_bytes=None):
     prio = ctypes.c_float(1.0)
     queue = VkDeviceQueueCreateInfo(
         sType=VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
@@ -306,25 +307,26 @@ def alloc_test(vk, phys, mib, type_index, device_address=False):
             flags=VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT,
             deviceMask=1,
         )
+    size = size_bytes if size_bytes is not None else mib * 1024 * 1024
     alloc = VkMemoryAllocateInfo(
         sType=VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
         pNext=ctypes.cast(ctypes.pointer(flags_info), ctypes.c_void_p)
         if flags_info is not None
         else None,
-        allocationSize=mib * 1024 * 1024,
+        allocationSize=size,
         memoryTypeIndex=type_index,
     )
     mem = ctypes.c_void_p()
     res = vk.vkAllocateMemory(device, ctypes.byref(alloc), None, ctypes.byref(mem))
     suffix = " +DEVICE_ADDRESS" if device_address else ""
-    print(f"vkAllocateMemory({mib} MiB, type {type_index}{suffix}) -> {res}")
+    print(f"vkAllocateMemory({size} bytes, type {type_index}{suffix}) -> {res}")
     if res == 0:
         vk.vkFreeMemory(device, mem, None)
     vk.vkDestroyDevice(device, None)
     return res
 
 
-def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False, import_mib=None):
+def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False, import_mib=None, alloc_bytes=None):
     name = ctypes.util.find_library("vulkan") or "libvulkan.so.1"
     try:
         vk = ctypes.CDLL(name)
@@ -407,7 +409,7 @@ def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False, imp
             if show_ext:
                 print_extensions(vk, handle)
             if alloc_mib is not None:
-                alloc_test(vk, handle, alloc_mib, alloc_type, device_address)
+                alloc_test(vk, handle, alloc_mib or 0, alloc_type, device_address, alloc_bytes)
             if import_mib is not None:
                 import_test(vk, handle, import_mib, alloc_type)
     else:
@@ -438,9 +440,12 @@ if __name__ == "__main__":
         sys.exit(0)
     _mib, _type = parse_alloc(sys.argv[1:])
     _import = None
+    _bytes = None
     for _arg in sys.argv[1:]:
         if _arg.startswith("--import="):
             _import = int(_arg.split("=", 1)[1])
+        elif _arg.startswith("--bytes="):
+            _bytes = int(_arg.split("=", 1)[1])
     sys.exit(
         main(
             _mib,
@@ -448,5 +453,6 @@ if __name__ == "__main__":
             "--ext" in sys.argv[1:],
             "--address" in sys.argv[1:],
             _import,
+            _bytes,
         )
     )
