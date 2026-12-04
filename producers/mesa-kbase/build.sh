@@ -18,7 +18,7 @@
 # Sources:
 #   --repo alhkxsj | funnymdzz | <git-url>   default: alhkxsj
 #   --ref REF                               default: main
-#   --with-llvm                             enable LLVM (needs LLVMSPIRVLib)
+#   --with-llvm | --no-llvm | --llvm=auto   LLVM/CLC strategy (default: auto)
 #
 # Notes:
 #   * Alhkxsj/mesa ships the PanVK kbase backend *with* dma-buf/WSI support,
@@ -40,9 +40,9 @@ PKG_FORMAT=auto
 DRY_RUN=0
 EXTRA_MESON=()
 WITH_X11=1
-# PanVK/Panfrost/Zink do not need LLVM. Enabling it drags in LLVMSPIRVLib
-# (spirv-llvm-translator), which Arch's `llvm` package does not ship.
-WITH_LLVM=0
+# auto = use LLVM when LLVMSPIRVLib is present, otherwise fall back to the
+# system mesa_clc. panfrost/panvk require CLC, and CLC requires LLVM.
+WITH_LLVM=auto
 
 REPO_ALHKXSJ=https://github.com/Alhkxsj/mesa
 REPO_FUNNYMDZZ=https://github.com/funnymdzz/mesa
@@ -78,6 +78,7 @@ while [[ $# -gt 0 ]]; do
     --no-x11) WITH_X11=0 ;;
     --with-llvm) WITH_LLVM=1 ;;
     --no-llvm) WITH_LLVM=0 ;;
+    --llvm=*) WITH_LLVM=${1#*=} ;;
     --help | -h)
         usage
         exit 0
@@ -156,6 +157,57 @@ build_dir() {
     printf '%s/build-%s\n' "$SRC" "$tag"
 }
 
+# LLVMSPIRVLib ships in spirv-llvm-translator, not in llvm itself.
+llvm_spirv_available() {
+    pkg-config --exists LLVMSPIRVLib 2>/dev/null && return 0
+    local f
+    for f in /usr/lib/cmake/LLVMSPIRVLib/LLVMSPIRVLibConfig.cmake \
+        /usr/lib64/cmake/LLVMSPIRVLib/LLVMSPIRVLibConfig.cmake \
+        /usr/lib/*/cmake/LLVMSPIRVLib/LLVMSPIRVLibConfig.cmake; do
+        [[ -f $f ]] && return 0
+    done
+    return 1
+}
+
+# panfrost (Gallium) and panvk set with_driver_using_cl, which forces CLC, and
+# CLC requires LLVM. Either provide LLVMSPIRVLib or let Mesa use a system
+# mesa_clc (Arch's mesa package ships mesa_clc + vtn_bindgen2).
+prepare_llvm() {
+    local soft=${1:-0}
+    if [[ $WITH_LLVM == auto ]]; then
+        if llvm_spirv_available; then
+            WITH_LLVM=1
+        else
+            WITH_LLVM=0
+        fi
+    fi
+    if [[ $WITH_LLVM == 1 ]]; then
+        if llvm_spirv_available; then
+            log 'LLVM: enabled (LLVMSPIRVLib found)'
+            return 0
+        fi
+        if [[ $soft == 1 ]]; then
+            log 'warning: --with-llvm but LLVMSPIRVLib is missing'
+            return 0
+        fi
+        die '--with-llvm needs LLVMSPIRVLib:
+  Arch:   sudo pacman -S llvm clang spirv-llvm-translator
+  Debian: sudo apt install llvm clang libllvmspirvlib-dev'
+    fi
+    if command -v mesa_clc >/dev/null 2>&1 && command -v vtn_bindgen2 >/dev/null 2>&1; then
+        log 'LLVM: disabled, using the system mesa_clc'
+        return 0
+    fi
+    if [[ $soft == 1 ]]; then
+        log 'warning: no LLVMSPIRVLib and no system mesa_clc; a real build will stop here'
+        return 0
+    fi
+    die 'panfrost/panvk require CLC, which needs LLVM.
+  Arch:   sudo pacman -S llvm clang spirv-llvm-translator   (then rerun, or --with-llvm)
+  Debian: sudo apt install llvm clang libllvmspirvlib-dev
+  Alternative: install the distro mesa package for mesa_clc + vtn_bindgen2 and rerun with --no-llvm'
+}
+
 meson_args() {
     # `platforms` selects WSI platforms only (auto|x11|wayland|haiku|android|
     # windows|macos). EGL's surfaceless platform is always built and selected
@@ -183,7 +235,7 @@ meson_args() {
     if [[ $WITH_LLVM == 1 ]]; then
         printf '%s\n' "-Dllvm=enabled"
     else
-        printf '%s\n' "-Dllvm=disabled"
+        printf '%s\n' "-Dllvm=disabled" "-Dmesa-clc=system"
     fi
     if [[ ${#EXTRA_MESON[@]} -gt 0 ]]; then
         printf '%s\n' "${EXTRA_MESON[@]}"
@@ -348,11 +400,13 @@ esac
 # --dry-run prints the exact Meson invocation without cloning a 1 GB tree and
 # without requiring the build tools.
 if [[ $DRY_RUN == 1 ]]; then
+    prepare_llvm 1
     do_build
     exit 0
 fi
 
 check_deps
+prepare_llvm 0
 fetch_source
 
 case $MODE in

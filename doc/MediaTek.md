@@ -61,9 +61,26 @@ Zink，只构建 Vulkan ICD 不够。
 `funnymdzz/mesa` 的 kbase 后端把 dma-buf 导入与 WSI 列为 future work，能点亮
 Vulkan 但合成器拿不到可导入的缓冲，适合验证驱动而不是日常桌面。
 
-默认 `-Dllvm=disabled`：PanVK / Panfrost / Zink 都不需要 LLVM，而 Arch 的
-`llvm` 包不含 `LLVMSPIRVLib`（在 `spirv-llvm-translator` 里）。只有构建
-OpenCL（rusticl）时才加 `--with-llvm`，并先装该包。
+Panfrost 与 PanVK 会置位 `with_driver_using_cl`，从而强制构建 CLC，而 CLC
+需要 LLVM。脚本默认 `--llvm=auto`：
+
+- 找到 `LLVMSPIRVLib` → `-Dllvm=enabled`
+- 没找到但有系统的 `mesa_clc` + `vtn_bindgen2` → `-Dllvm=disabled -Dmesa-clc=system`
+- 两者都没有 → 构建前停下并给出安装命令
+
+Arch 上装 LLVMSPIRVLib（它不在 `llvm` 包里）：
+
+```sh
+sudo pacman -S llvm clang spirv-llvm-translator
+```
+
+Debian/Ubuntu：
+
+```sh
+sudo apt install llvm clang libllvmspirvlib-dev
+```
+
+也可以显式指定 `--with-llvm` 或 `--no-llvm`。
 
 安装与打包都会把产物重命名，避免覆盖发行版自带的 panfrost 驱动：
 
