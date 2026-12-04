@@ -15,6 +15,7 @@ Usage:
   python3 vk-probe.py --alloc=24         allocate 24 MiB on memory type 0
   python3 vk-probe.py --alloc=24 --type=1
   python3 vk-probe.py --alloc=24 --address   (with VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT)
+  python3 vk-probe.py --import=24            (import a 24 MiB dma-buf, like Zink)
   VK_LOADER_DEBUG=error,warn python3 vk-probe.py
 """
 
@@ -58,6 +59,9 @@ VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO = 3
 VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO = 5
 VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_FLAGS_INFO = 1000060000
 VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT = 0x00000002
+VK_STRUCTURE_TYPE_IMPORT_MEMORY_FD_INFO_KHR = 1000074002
+VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT = 0x00000200
+DMA_HEAP_IOCTL_ALLOC = 0xC0184800
 
 
 class VkDeviceQueueCreateInfo(ctypes.Structure):
@@ -83,6 +87,15 @@ class VkDeviceCreateInfo(ctypes.Structure):
         ("enabledExtensionCount", ctypes.c_uint32),
         ("ppEnabledExtensionNames", ctypes.c_void_p),
         ("pEnabledFeatures", ctypes.c_void_p),
+    ]
+
+
+class VkImportMemoryFdInfoKHR(ctypes.Structure):
+    _fields_ = [
+        ("sType", ctypes.c_int32),
+        ("pNext", ctypes.c_void_p),
+        ("handleType", ctypes.c_uint32),
+        ("fd", ctypes.c_int32),
     ]
 
 
@@ -170,6 +183,86 @@ def print_extensions(vk, phys):
         print(f"  {n}")
 
 
+def dma_heap_alloc(size):
+    """Allocate a dma-buf from /dev/dma_heap/system, return the fd."""
+    import fcntl
+    import os
+    import struct
+
+    heap = os.open("/dev/dma_heap/system", os.O_RDWR)
+    try:
+        req = struct.pack("QIIQ", size, 0, 0, 0)
+        out = fcntl.ioctl(heap, DMA_HEAP_IOCTL_ALLOC, req, True)
+        _length, fd, _flags, _heap_flags = struct.unpack("QIIQ", out)
+    finally:
+        os.close(heap)
+    return fd
+
+
+def import_test(vk, phys, mib, type_index):
+    """Import a dma-buf of the requested size, like Zink does for output buffers."""
+    import os
+
+    fd = dma_heap_alloc(mib * 1024 * 1024)
+    print(f"dma_heap alloc {mib} MiB -> fd {fd}")
+
+    prio = ctypes.c_float(1.0)
+    queue = VkDeviceQueueCreateInfo(
+        sType=VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+        queueFamilyIndex=0,
+        queueCount=1,
+        pQueuePriorities=ctypes.pointer(prio),
+    )
+    info = VkDeviceCreateInfo(
+        sType=VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+        queueCreateInfoCount=1,
+        pQueueCreateInfos=ctypes.pointer(queue),
+    )
+    vk.vkCreateDevice.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(VkDeviceCreateInfo),
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_void_p),
+    ]
+    vk.vkCreateDevice.restype = ctypes.c_int
+    vk.vkAllocateMemory.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(VkMemoryAllocateInfo),
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_void_p),
+    ]
+    vk.vkAllocateMemory.restype = ctypes.c_int
+    vk.vkFreeMemory.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+    vk.vkDestroyDevice.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+
+    device = ctypes.c_void_p()
+    res = vk.vkCreateDevice(phys, ctypes.byref(info), None, ctypes.byref(device))
+    print(f"vkCreateDevice -> {res}")
+    if res != 0:
+        os.close(fd)
+        return res
+
+    imp = VkImportMemoryFdInfoKHR(
+        sType=VK_STRUCTURE_TYPE_IMPORT_MEMORY_FD_INFO_KHR,
+        handleType=VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT,
+        fd=fd,
+    )
+    alloc = VkMemoryAllocateInfo(
+        sType=VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+        pNext=ctypes.cast(ctypes.pointer(imp), ctypes.c_void_p),
+        allocationSize=mib * 1024 * 1024,
+        memoryTypeIndex=type_index,
+    )
+    mem = ctypes.c_void_p()
+    res = vk.vkAllocateMemory(device, ctypes.byref(alloc), None, ctypes.byref(mem))
+    print(f"vkAllocateMemory({mib} MiB, type {type_index}, IMPORT dma-buf) -> {res}")
+    if res == 0:
+        vk.vkFreeMemory(device, mem, None)
+    vk.vkDestroyDevice(device, None)
+    os.close(fd)
+    return res
+
+
 def alloc_test(vk, phys, mib, type_index, device_address=False):
     prio = ctypes.c_float(1.0)
     queue = VkDeviceQueueCreateInfo(
@@ -231,7 +324,7 @@ def alloc_test(vk, phys, mib, type_index, device_address=False):
     return res
 
 
-def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False):
+def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False, import_mib=None):
     name = ctypes.util.find_library("vulkan") or "libvulkan.so.1"
     try:
         vk = ctypes.CDLL(name)
@@ -315,6 +408,8 @@ def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False):
                 print_extensions(vk, handle)
             if alloc_mib is not None:
                 alloc_test(vk, handle, alloc_mib, alloc_type, device_address)
+            if import_mib is not None:
+                import_test(vk, handle, import_mib, alloc_type)
     else:
         print("no physical devices: PanVK did not open a kbase node")
         print("check /dev/mali0 permissions and dmesg for kbase errors")
@@ -342,11 +437,16 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(0)
     _mib, _type = parse_alloc(sys.argv[1:])
+    _import = None
+    for _arg in sys.argv[1:]:
+        if _arg.startswith("--import="):
+            _import = int(_arg.split("=", 1)[1])
     sys.exit(
         main(
             _mib,
             _type,
             "--ext" in sys.argv[1:],
             "--address" in sys.argv[1:],
+            _import,
         )
     )
