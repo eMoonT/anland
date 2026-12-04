@@ -108,6 +108,12 @@ curl -I https://dl.google.com/android/repository/android-ndk-r29-linux-aarch64.z
 cannot execute binary file: Exec format error
 ```
 
+SDK 里也有同样的坑：`aapt2`（资源编译）在 AGP 8.7 里只有
+`linux` / `osx` / `windows` 三个 classifier，没有 `linux-aarch64`
+（`.../aapt2/8.7.0-12006047/aapt2-8.7.0-12006047-linux-aarch64.jar` 返回 404）。
+所以即使不写 C 代码、只用 SDK，aarch64 Linux 主机也会在资源处理阶段失败。
+本机构建要把 NDK 和 aapt2 一起交给 qemu。
+
 三条可行路线：
 
 ### 路线 1：用仓库自带的 GitHub Actions（最省事）
