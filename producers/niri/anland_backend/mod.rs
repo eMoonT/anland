@@ -1125,6 +1125,20 @@ impl Anland {
             dmabuf.strides().collect::<Vec<_>>(),
             dmabuf.offsets().collect::<Vec<_>>()
         );
+        // The consumer's buffer arrives as a raw fd over the socket. Validate it
+        // right before EGL uses it: a stale or wrongly-owned fd makes
+        // eglCreateImageKHR fail with EGL_BAD_PARAMETER and surfaces only as
+        // "Failed to convert between dmabuf and EGLImage".
+        for (plane, handle) in dmabuf.handles().enumerate() {
+            let fd = handle.as_raw_fd();
+            let link = std::fs::read_link(format!("/proc/self/fd/{fd}"));
+            let meta = std::fs::metadata(format!("/proc/self/fd/{fd}"));
+            warn!(
+                "anland: dmabuf plane {plane} fd={fd} target={:?} size={:?}",
+                link.as_deref().map(|p| p.display().to_string()),
+                meta.as_ref().map(|m| m.len()).ok()
+            );
+        }
         let mut target = match renderer.bind(&mut dmabuf) {
             Ok(target) => target,
             Err(err) => {
