@@ -7,7 +7,7 @@ between dmabuf and EGLImage"; Vulkan allocation itself works, so this isolates
 the EGL side.
 
 Usage:
-  python3 egl-dmabuf-test.py [--width 3008] [--height 2120] [--modifier 0]
+  python3 egl-dmabuf-test.py [--width=3008] [--height=2120] [--modifier=0] [--format=AR24|AB24|XR24|XB24]
 """
 
 import ctypes
@@ -30,6 +30,15 @@ EGL_NONE = 0x3038
 EGL_NO_CONTEXT = 0
 EGL_NO_IMAGE_KHR = 0
 DRM_FORMAT_ARGB8888 = 0x34325241  # 'AR24'
+DRM_FORMAT_ABGR8888 = 0x34324241  # 'AB24'
+DRM_FORMAT_XBGR8888 = 0x34324258  # 'XB24'
+DRM_FORMAT_XRGB8888 = 0x34325258  # 'XR24'
+FORMATS = {
+    "AR24": DRM_FORMAT_ARGB8888,
+    "AB24": DRM_FORMAT_ABGR8888,
+    "XR24": DRM_FORMAT_XRGB8888,
+    "XB24": DRM_FORMAT_XBGR8888,
+}
 DMA_HEAP_IOCTL_ALLOC = 0xC0184800
 
 
@@ -51,6 +60,7 @@ def main(argv):
     width = 3008
     height = 2120
     modifier = 0
+    fourcc = DRM_FORMAT_ARGB8888
     for arg in argv:
         if arg.startswith("--width="):
             width = int(arg.split("=", 1)[1])
@@ -58,6 +68,12 @@ def main(argv):
             height = int(arg.split("=", 1)[1])
         elif arg.startswith("--modifier="):
             modifier = int(arg.split("=", 1)[1], 0)
+        elif arg.startswith("--format="):
+            name = arg.split("=", 1)[1]
+            if name not in FORMATS:
+                print(f"unknown format {name}; use one of {', '.join(FORMATS)}")
+                return 2
+            fourcc = FORMATS[name]
 
     try:
         egl = ctypes.CDLL("libEGL.so.1")
@@ -103,7 +119,7 @@ def main(argv):
     attribs = [
         EGL_WIDTH, width,
         EGL_HEIGHT, height,
-        EGL_LINUX_DRM_FOURCC_EXT, DRM_FORMAT_ARGB8888,
+        EGL_LINUX_DRM_FOURCC_EXT, fourcc,
         EGL_DMA_BUF_PLANE0_FD_EXT, fd,
         EGL_DMA_BUF_PLANE0_OFFSET_EXT, 0,
         EGL_DMA_BUF_PLANE0_PITCH_EXT, stride,
