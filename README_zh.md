@@ -43,6 +43,10 @@ sudo ./build.sh --package deb      # Debian/Ubuntu：产出 .deb
 
 完整说明、合成器支持矩阵（KWin 6.8+ / niri / denial 可用，KWin 6.7 与
 Hyprland 不可用）以及已知限制见 [doc/MediaTek.md](doc/MediaTek.md)。
+编译 Android 端 APK 的工具链版本与命令见
+[doc/Build-Android.md](doc/Build-Android.md)（JDK 17 / NDK 29.0.13113456 /
+Gradle 8.11.1 / compileSdk 36）。
+
 探测与启动器的回归测试：
 
 ```sh

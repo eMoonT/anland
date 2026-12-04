@@ -49,6 +49,9 @@ sudo ./build.sh --install          # or install into /usr directly
 sudo ./build.sh --package deb      # Debian/Ubuntu: .deb
 ```
 
+Building the Android APK requires JDK 17, NDK 29.0.13113456, Gradle 8.11.1
+and compileSdk 36; see [doc/Build-Android.md](doc/Build-Android.md).
+
 Full details, the compositor support matrix (KWin 6.8+ / niri / denial work,
 KWin 6.7 and Hyprland do not) and known limitations are in
 [doc/MediaTek.md](doc/MediaTek.md). Detection and launcher regressions are
