@@ -91,6 +91,40 @@ app/build/outputs/apk/plain/release/app-plain-release.apk
 | `assemblePlainRelease` | `plain/release/` | 日常使用，体积小 |
 | `assembleTracyRelease` | `tracy/release/` | 带 Tracy 性能分析，多 INTERNET 权限 |
 
+## aarch64 主机：不要用 SDK 自带的 CMake
+
+`cmake;3.22.1` 这类 SDK 包**只有 x86_64 版本**。在 Arch Linux ARM 上会报：
+
+```
+/home/emoon/android-sdk/cmake/3.22.1/bin/cmake: cannot execute binary file
+```
+
+改用系统 CMake：
+
+```sh
+sudo pacman -S cmake ninja          # 版本 ≥ 3.18 即可
+sdkmanager --uninstall "cmake;3.22.1"   # 删掉 x86_64 的那份
+```
+
+然后让 Gradle 指向系统 CMake，在
+`consumers/anland_v5/android_consumer/local.properties` 里加一行：
+
+```properties
+cmake.dir=/usr
+```
+
+`local.properties` 不进版本库，属于本机配置。也可以用环境变量临时覆盖：
+
+```sh
+ANDROID_CMAKE_DIR=/usr ./gradlew assemblePlainRelease ...
+```
+
+`ninja` 必须能被找到（AGP 会调用它），装好后确认：
+
+```sh
+which cmake ninja && cmake --version | head -1
+```
+
 ## 两个容易踩的坑
 
 **1. Tracy 需要联网克隆**

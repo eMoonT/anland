@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.anland.consumer">
+<!-- namespace is declared in app/build.gradle; the package attribute is
+     ignored by AGP 8+ and only produces a warning. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Capture the device microphone to forward to the Linux producer. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
