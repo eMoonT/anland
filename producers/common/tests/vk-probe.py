@@ -19,6 +19,7 @@ Usage:
   python3 vk-probe.py --alloc=0 --bytes=25507840   (exact Zink allocation size)
   python3 vk-probe.py --dedicated-import=24        (import + dedicated, buffer)
   python3 vk-probe.py --image                      (external image + import + dedicated)
+  python3 vk-probe.py --alloc=24 --repeat=32       (cumulative: 768 MiB in 24 MiB steps)
   python3 vk-probe.py --image --linear --alloc-size=25507840   (Zink's exact size)
   VK_LOADER_DEBUG=error,warn python3 vk-probe.py
 """
@@ -562,7 +563,7 @@ def dedicated_import_test(vk, phys, mib, type_index):
     return res
 
 
-def alloc_test(vk, phys, mib, type_index, device_address=False, size_bytes=None):
+def alloc_test(vk, phys, mib, type_index, device_address=False, size_bytes=None, repeat=1):
     prio = ctypes.c_float(1.0)
     queue = VkDeviceQueueCreateInfo(
         sType=VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
@@ -614,17 +615,30 @@ def alloc_test(vk, phys, mib, type_index, device_address=False, size_bytes=None)
         allocationSize=size,
         memoryTypeIndex=type_index,
     )
-    mem = ctypes.c_void_p()
-    res = vk.vkAllocateMemory(device, ctypes.byref(alloc), None, ctypes.byref(mem))
     suffix = " +DEVICE_ADDRESS" if device_address else ""
-    print(f"vkAllocateMemory({size} bytes, type {type_index}{suffix}) -> {res}")
-    if res == 0:
+    held = []
+    last = 0
+    for i in range(repeat):
+        mem = ctypes.c_void_p()
+        last = vk.vkAllocateMemory(device, ctypes.byref(alloc), None, ctypes.byref(mem))
+        if repeat > 1:
+            print(f"  alloc #{i + 1}/{repeat} -> {last}")
+        if last != 0:
+            print(f"vkAllocateMemory({size} bytes, type {type_index}{suffix}) FAILED at #{i + 1} -> {last}")
+            break
+        held.append(mem)
+    if repeat == 1:
+        print(f"vkAllocateMemory({size} bytes, type {type_index}{suffix}) -> {last}")
+    else:
+        total = size * len(held) / (1024 * 1024)
+        print(f"held {len(held)} allocations, {total:.1f} MiB total")
+    for mem in held:
         vk.vkFreeMemory(device, mem, None)
     vk.vkDestroyDevice(device, None)
-    return res
+    return last
 
 
-def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False, import_mib=None, alloc_bytes=None, dedicated_mib=None, image_dedicated=False):
+def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False, import_mib=None, alloc_bytes=None, dedicated_mib=None, image_dedicated=False, repeat=1):
     name = ctypes.util.find_library("vulkan") or "libvulkan.so.1"
     try:
         vk = ctypes.CDLL(name)
@@ -707,7 +721,9 @@ def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False, imp
             if show_ext:
                 print_extensions(vk, handle)
             if alloc_mib is not None:
-                alloc_test(vk, handle, alloc_mib or 0, alloc_type, device_address, alloc_bytes)
+                alloc_test(
+                    vk, handle, alloc_mib or 0, alloc_type, device_address, alloc_bytes, repeat
+                )
             if import_mib is not None:
                 import_test(vk, handle, import_mib, alloc_type)
             if dedicated_mib is not None:
@@ -756,6 +772,7 @@ if __name__ == "__main__":
     _import = None
     _bytes = None
     _dedicated = None
+    _repeat = 1
     for _arg in sys.argv[1:]:
         if _arg.startswith("--import="):
             _import = int(_arg.split("=", 1)[1])
@@ -763,6 +780,8 @@ if __name__ == "__main__":
             _bytes = int(_arg.split("=", 1)[1])
         elif _arg.startswith("--dedicated-import="):
             _dedicated = int(_arg.split("=", 1)[1])
+        elif _arg.startswith("--repeat="):
+            _repeat = int(_arg.split("=", 1)[1])
     sys.exit(
         main(
             _mib,
@@ -773,5 +792,6 @@ if __name__ == "__main__":
             _bytes,
             _dedicated,
             "--image" in sys.argv[1:],
+            _repeat,
         )
     )
