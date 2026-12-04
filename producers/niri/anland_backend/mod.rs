@@ -1122,8 +1122,8 @@ impl Anland {
             dmabuf.height(),
             dmabuf.format().code,
             dmabuf.format().modifier,
-            dmabuf.strides(),
-            dmabuf.offsets()
+            dmabuf.strides().collect::<Vec<_>>(),
+            dmabuf.offsets().collect::<Vec<_>>()
         );
         let mut target = match renderer.bind(&mut dmabuf) {
             Ok(target) => target,
