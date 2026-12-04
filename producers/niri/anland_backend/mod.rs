@@ -54,6 +54,10 @@ use crate::utils::{get_monotonic_time, logical_output};
 /// Kept at 1 ms so buffer-ready (our "vblank") is picked up with minimal
 /// latency; the anland lockstep throughput is bound by this plus the render.
 const POLL_INTERVAL: Duration = Duration::from_millis(1);
+/// A frame that has not been reported presented or dropped after this long is
+/// treated as lost. Generous enough for a slow first frame (shader warm-up),
+/// short enough that a lost event does not look like a freeze.
+const FRAME_TIMEOUT: Duration = Duration::from_millis(500);
 
 #[derive(PartialEq, Eq)]
 struct TextFocus {
@@ -236,6 +240,11 @@ pub struct Anland {
     /// the consumer is still displaying.
 
     pending_feedback: Option<OutputPresentationFeedback>,
+    /// When the frame currently marked in-flight was submitted. A lost
+    /// PRESENTED/COMMIT_DROPPED event would otherwise keep FrameState::pending
+    /// set forever, which stops target() from handing out a buffer and freezes
+    /// the output while input keeps working.
+    pending_since: Option<Instant>,
     frame_seq: u64,
     frame_stats_count: u32,
     frame_stats_start: Duration,
@@ -319,6 +328,7 @@ impl Anland {
             size_adapt_cooldown_until: 0,
 
             pending_feedback: None,
+            pending_since: None,
             frame_seq: 0,
             frame_stats_count: 0,
             frame_stats_start: Duration::ZERO,
@@ -641,6 +651,7 @@ impl Anland {
                 self.on_reconnect(niri);
             }
         }
+        self.expire_stale_frame(niri);
         self.dispatch_scene(niri);
         if self.selection_rx.try_recv().is_ok() {
             self.clipboard_read_pending = true;
@@ -707,6 +718,33 @@ impl Anland {
         }
     }
 
+    /// Recovers from a frame whose completion event never arrived. Without this
+    /// the output stops redrawing for good while input keeps being delivered,
+    /// which looks like a frozen pointer.
+    fn expire_stale_frame(&mut self, niri: &mut Niri) {
+        let Some(since) = self.pending_since else {
+            return;
+        };
+        if since.elapsed() < FRAME_TIMEOUT {
+            return;
+        }
+        let _ = self.frame_state.expire_pending();
+        warn!(
+            "anland: no presentation event for {:.0}ms; releasing the in-flight frame",
+            since.elapsed().as_secs_f64() * 1000.0
+        );
+        self.pending_since = None;
+        self.pending_feedback = None;
+        if let Some(output) = self.output.clone() {
+            if let Some(state) = niri.output_state.get_mut(&output) {
+                if matches!(state.redraw_state, RedrawState::WaitingForVBlank { .. }) {
+                    state.redraw_state = RedrawState::Idle;
+                }
+            }
+            niri.queue_redraw(&output);
+        }
+    }
+
     fn on_session_lost(&mut self, niri: &mut Niri) {
         self.sent_scheduling_pid = None;
         self.sent_capture_mouse = None;
@@ -726,6 +764,7 @@ impl Anland {
         self.text_keyboard = None;
         self.pending_size = None;
         self.size_adapt_cooldown_until = 0;
+        self.pending_since = None;
         self.pending_feedback = None; // discarded: no false presentation
         self.consumer_dmabufs = [const { None }; ffi::MAX_BUFS];
         self.buffer_last_rendered_frame = [u64::MAX; ffi::MAX_BUFS];
@@ -748,11 +787,13 @@ impl Anland {
             match e.type_ {
                 client::PRESENTED => {
                     if self.frame_state.presented(e.commit_id) == frame_state::FrameAction::Complete(e.commit_id) {
+                        self.pending_since = None;
                         self.on_frame_presented(niri);
                     }
                 }
                 client::COMMIT_DROPPED => {
                     if self.frame_state.dropped(e.commit_id) == frame_state::FrameAction::Cancel(e.commit_id) {
+                        self.pending_since = None;
                         self.pending_feedback = None;
                         if let Some(output) = self.output.as_ref() {
                             if let Some(state) = niri.output_state.get_mut(output) {
@@ -1220,6 +1261,7 @@ impl Anland {
             self.on_session_lost(niri);
             return RenderResult::Skipped;
         }
+        self.pending_since = Some(Instant::now());
         // Collect presentation feedback and complete it when the consumer signals
         // buffer-ready.
         self.pending_feedback = Some(niri.take_presentation_feedbacks(output, &states));
