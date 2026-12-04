@@ -10,6 +10,8 @@
 # It only reads files and calls EGL; nothing is installed or modified.
 set -uo pipefail
 
+HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+
 say() { printf '\n== %s ==\n' "$*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
@@ -101,8 +103,10 @@ else
     echo 'vulkaninfo not installed (vulkan-tools)'
 fi
 
-say 'EGL surfaceless probe'
-python3 - <<'PY' 2>&1 || true
+probe_egl() {
+    printf 'MESA_LOADER_DRIVER_OVERRIDE=%s GALLIUM_DRIVER=%s\n' \
+        "${MESA_LOADER_DRIVER_OVERRIDE:-<unset>}" "${GALLIUM_DRIVER:-<unset>}"
+    python3 - <<'PY' 2>&1 || true
 import ctypes, sys
 
 EGL_PLATFORM_SURFACELESS_MESA = 0x31DD
@@ -120,8 +124,7 @@ if not addr:
     sys.exit(3)
 
 proto = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p)
-fn = proto(addr)
-dpy = fn(EGL_PLATFORM_SURFACELESS_MESA, None, None)
+dpy = proto(addr)(EGL_PLATFORM_SURFACELESS_MESA, None, None)
 print("eglGetPlatformDisplayEXT(surfaceless) ->", hex(dpy) if dpy else "NULL")
 
 egl.eglInitialize.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int)]
@@ -133,6 +136,20 @@ ok = egl.eglInitialize(ctypes.c_void_p(dpy), ctypes.byref(maj), ctypes.byref(min
 print("eglInitialize ->", bool(ok), f"{maj.value}.{min_.value}",
       "eglGetError=0x%x" % egl.eglGetError())
 PY
+}
+
+say 'EGL surfaceless probe (current environment)'
+probe_egl
+
+# Repeat with the launcher environment: without MESA_LOADER_DRIVER_OVERRIDE=zink
+# EGL picks the default Gallium driver, which on a kbase SoC has no DRM node.
+if [[ -r $HERE/../startup/gpu-profile.sh ]]; then
+    say 'EGL surfaceless probe (launcher environment: gpu-profile.sh)'
+    # shellcheck source=/dev/null
+    . "$HERE/../startup/gpu-profile.sh"
+    ANLAND_GPU_QUIET=1 anland_gpu_apply >/dev/null 2>&1 || true
+    probe_egl
+fi
 
 say 'hints'
 cat <<'EOF'
