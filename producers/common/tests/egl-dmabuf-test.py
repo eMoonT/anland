@@ -109,6 +109,21 @@ def main(argv):
         return 4
     print(f"EGL {maj.value}.{min_.value}")
 
+    # smithay/niri check the extension string before calling eglCreateImageKHR;
+    # a driver can expose the entry point yet omit it from EGL_EXTENSIONS.
+    egl.eglQueryString.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    egl.eglQueryString.restype = ctypes.c_char_p
+    ext = egl.eglQueryString(ctypes.c_void_p(dpy), 0x3055)  # EGL_EXTENSIONS
+    ext_text = ext.decode() if ext else ""
+    for want in (
+        "EGL_EXT_image_dma_buf_import",
+        "EGL_EXT_image_dma_buf_import_modifiers",
+        "EGL_MESA_image_dma_buf_export",
+    ):
+        print(f"  {want}: {'yes' if want in ext_text else 'NO'}")
+    if "--extensions" in argv:
+        print(ext_text)
+
     stride = width * 4
     size = stride * height
     fd = dma_heap_alloc(size)
