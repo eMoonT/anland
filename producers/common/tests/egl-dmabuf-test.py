@@ -8,6 +8,7 @@ the EGL side.
 
 Usage:
   python3 egl-dmabuf-test.py [--width=3008] [--height=2120] [--modifier=0] [--format=AR24|AB24|XR24|XB24]
+  python3 egl-dmabuf-test.py --format=AB24 --bind     also bind it as a GL texture
 """
 
 import ctypes
@@ -27,6 +28,9 @@ EGL_DMA_BUF_PLANE0_MODIFIER_HI_EXT = 0x3444
 EGL_WIDTH = 0x3057
 EGL_HEIGHT = 0x3056
 EGL_NONE = 0x3038
+EGL_NO_SURFACE = 0
+GL_TEXTURE_2D = 0x0DE1
+GL_TEXTURE0 = 0x84C0
 EGL_NO_CONTEXT = 0
 EGL_NO_IMAGE_KHR = 0
 DRM_FORMAT_ARGB8888 = 0x34325241  # 'AR24'
@@ -54,6 +58,78 @@ def dma_heap_alloc(size):
     finally:
         os.close(heap)
     return fd
+
+
+def bind_texture(egl, dpy, image, width, height):
+    """Do what smithay does after eglCreateImageKHR: bind it to a GL texture.
+
+    This is where Zink has to mirror the dmabuf as a VkImage and allocate
+    memory for it, so it is the step that can still fail with
+    'zink: couldn't allocate memory'.
+    """
+    egl.eglCreateContext.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_int),
+    ]
+    egl.eglCreateContext.restype = ctypes.c_void_p
+    egl.eglMakeCurrent.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+    ]
+    egl.eglMakeCurrent.restype = ctypes.c_uint
+    egl.eglBindAPI.argtypes = [ctypes.c_uint]
+    egl.eglBindAPI.restype = ctypes.c_uint
+
+    egl.eglBindAPI(0x30A0)  # EGL_OPENGL_ES_API
+    ctx_attribs = (ctypes.c_int * 3)(0x3098, 2, EGL_NONE)  # EGL_CONTEXT_CLIENT_VERSION 2
+    ctx = egl.eglCreateContext(ctypes.c_void_p(dpy), None, None, ctx_attribs)
+    print(f"eglCreateContext(configless) -> {hex(ctx) if ctx else 'EGL_NO_CONTEXT'}, eglGetError=0x{egl.eglGetError():x}")
+    if not ctx:
+        return False
+
+    if not egl.eglMakeCurrent(ctypes.c_void_p(dpy), None, None, ctypes.c_void_p(ctx)):
+        print(f"eglMakeCurrent(surfaceless) failed, eglGetError=0x{egl.eglGetError():x}")
+        return False
+    print("eglMakeCurrent(surfaceless) -> ok")
+
+    try:
+        gl = ctypes.CDLL("libGLESv2.so.2")
+    except OSError as exc:
+        print(f"cannot load libGLESv2.so.2: {exc}")
+        return False
+
+    gl.glGetString.restype = ctypes.c_char_p
+    gl.glGetString.argtypes = [ctypes.c_uint]
+    renderer = gl.glGetString(0x1F01)
+    version = gl.glGetString(0x1F02)
+    print(f"GL_RENDERER={renderer.decode() if renderer else '?'} "
+          f"GL_VERSION={version.decode() if version else '?'}")
+
+    gl.glGenTextures.argtypes = [ctypes.c_int, ctypes.POINTER(ctypes.c_uint)]
+    gl.glBindTexture.argtypes = [ctypes.c_uint, ctypes.c_uint]
+    gl.glActiveTexture.argtypes = [ctypes.c_uint]
+    gl.glGetError.restype = ctypes.c_uint
+
+    tex = ctypes.c_uint(0)
+    gl.glGenTextures(1, ctypes.byref(tex))
+    gl.glActiveTexture(GL_TEXTURE0)
+    gl.glBindTexture(GL_TEXTURE_2D, tex.value)
+
+    addr = egl.eglGetProcAddress(b"glEGLImageTargetTexture2DOES")
+    if not addr:
+        print("glEGLImageTargetTexture2DOES: not available")
+        return False
+    target_proto = ctypes.CFUNCTYPE(None, ctypes.c_uint, ctypes.c_void_p)
+    gl.glGetError()  # clear
+    target_proto(addr)(GL_TEXTURE_2D, ctypes.c_void_p(image))
+    err = gl.glGetError()
+    print(f"glEGLImageTargetTexture2DOES -> glGetError=0x{err:x} "
+          f"({'OK' if err == 0 else 'FAILED'})")
+    return err == 0
 
 
 def main(argv):
@@ -156,8 +232,12 @@ def main(argv):
     )
     err = egl.eglGetError()
     print(f"eglCreateImageKHR -> {hex(image) if image else 'EGL_NO_IMAGE_KHR'}, eglGetError=0x{err:x}")
+    ok = bool(image)
+    if ok and "--bind" in argv:
+        print("--- binding the EGLImage to a GL texture (the step smithay does) ---")
+        ok = bind_texture(egl, dpy, image, width, height)
     os.close(fd)
-    return 0 if image else 5
+    return 0 if ok else 5
 
 
 if __name__ == "__main__":
