@@ -1113,6 +1113,18 @@ impl Anland {
 
         // Render them into the consumer's dmabuf.
         let damage_tracker = self.damage_tracker.as_mut().unwrap();
+        // The consumer owns these buffers, so a bind failure here means the EGL
+        // driver rejected the consumer's format/modifier/stride combination.
+        // Log the exact values: they are what eglCreateImageKHR receives.
+        warn!(
+            "anland: binding consumer dmabuf {}x{} format={:?} modifier={:?} strides={:?} offsets={:?}",
+            dmabuf.width(),
+            dmabuf.height(),
+            dmabuf.format().code,
+            dmabuf.format().modifier,
+            dmabuf.strides(),
+            dmabuf.offsets()
+        );
         let mut target = match renderer.bind(&mut dmabuf) {
             Ok(target) => target,
             Err(err) => {
