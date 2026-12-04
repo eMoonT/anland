@@ -19,6 +19,7 @@ Usage:
   python3 vk-probe.py --alloc=0 --bytes=25507840   (exact Zink allocation size)
   python3 vk-probe.py --dedicated-import=24        (import + dedicated, buffer)
   python3 vk-probe.py --image                      (external image + import + dedicated)
+  python3 vk-probe.py --image --linear --alloc-size=25507840   (Zink's exact size)
   VK_LOADER_DEBUG=error,warn python3 vk-probe.py
 """
 
@@ -351,7 +352,7 @@ def import_test(vk, phys, mib, type_index):
     return res
 
 
-def image_dedicated_import_test(vk, phys, width, height, type_index, linear=False):
+def image_dedicated_import_test(vk, phys, width, height, type_index, linear=False, alloc_size=None):
     """Create an external image, then import a dma-buf as its dedicated memory."""
     import os
 
@@ -448,15 +449,17 @@ def image_dedicated_import_test(vk, phys, width, height, type_index, linear=Fals
         handleType=VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT,
         fd=fd,
     )
+    size_used = alloc_size if alloc_size is not None else req.size
     alloc = VkMemoryAllocateInfo(
         sType=VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
         pNext=ctypes.cast(ctypes.pointer(imp), ctypes.c_void_p),
-        allocationSize=req.size,
+        allocationSize=size_used,
         memoryTypeIndex=type_index,
     )
     mem = ctypes.c_void_p()
     res = vk.vkAllocateMemory(device, ctypes.byref(alloc), None, ctypes.byref(mem))
-    print(f"vkAllocateMemory({req.size} bytes, type {type_index}, IMAGE + IMPORT + DEDICATED) -> {res}")
+    note = "" if size_used == req.size else f" (requirements={req.size}, SHORT by {req.size - size_used})"
+    print(f"vkAllocateMemory({size_used} bytes, type {type_index}, IMAGE + IMPORT + DEDICATED) -> {res}{note}")
     if res == 0:
         vk.vkFreeMemory(device, mem, None)
     vk.vkDestroyImage(device, image, None)
@@ -710,8 +713,18 @@ def main(alloc_mib=None, alloc_type=0, show_ext=False, device_address=False, imp
             if dedicated_mib is not None:
                 dedicated_import_test(vk, handle, dedicated_mib, alloc_type)
             if image_dedicated:
+                _alloc_size = None
+                for _arg in sys.argv[1:]:
+                    if _arg.startswith("--alloc-size="):
+                        _alloc_size = int(_arg.split("=", 1)[1])
                 image_dedicated_import_test(
-                    vk, handle, 3008, 2120, alloc_type, "--linear" in sys.argv[1:]
+                    vk,
+                    handle,
+                    3008,
+                    2120,
+                    alloc_type,
+                    "--linear" in sys.argv[1:],
+                    _alloc_size,
                 )
     else:
         print("no physical devices: PanVK did not open a kbase node")
