@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""vk-probe.py — minimal Vulkan loader probe for PanVK/kbase bring-up.
+
+vulkaninfo aborts while testing the X11 WSI extensions on some PanVK builds,
+which hides whether device enumeration itself works. This probe only creates
+an instance and enumerates physical devices, so it reports:
+
+  * the loader's ICD search result (VK_LOADER_DEBUG output goes to stderr)
+  * whether any physical device is visible
+  * the device name, if one is present
+
+Usage:
+  python3 vk-probe.py
+  VK_LOADER_DEBUG=error,warn python3 vk-probe.py
+"""
+
+import ctypes
+import ctypes.util
+import os
+import sys
+
+VK_STRUCTURE_TYPE_APPLICATION_INFO = 0
+VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO = 1
+VK_API_VERSION_1_0 = (1 << 22) | (0 << 12) | 0
+
+
+class VkApplicationInfo(ctypes.Structure):
+    _fields_ = [
+        ("sType", ctypes.c_int32),
+        ("pNext", ctypes.c_void_p),
+        ("pApplicationName", ctypes.c_char_p),
+        ("applicationVersion", ctypes.c_uint32),
+        ("pEngineName", ctypes.c_char_p),
+        ("engineVersion", ctypes.c_uint32),
+        ("apiVersion", ctypes.c_uint32),
+    ]
+
+
+class VkInstanceCreateInfo(ctypes.Structure):
+    _fields_ = [
+        ("sType", ctypes.c_int32),
+        ("pNext", ctypes.c_void_p),
+        ("flags", ctypes.c_uint32),
+        ("pApplicationInfo", ctypes.POINTER(VkApplicationInfo)),
+        ("enabledLayerCount", ctypes.c_uint32),
+        ("ppEnabledLayerNames", ctypes.c_void_p),
+        ("enabledExtensionCount", ctypes.c_uint32),
+        ("ppEnabledExtensionNames", ctypes.c_void_p),
+    ]
+
+
+class VkPhysicalDeviceProperties(ctypes.Structure):
+    _fields_ = [
+        ("apiVersion", ctypes.c_uint32),
+        ("driverVersion", ctypes.c_uint32),
+        ("vendorID", ctypes.c_uint32),
+        ("deviceID", ctypes.c_uint32),
+        ("deviceType", ctypes.c_int32),
+        ("deviceName", ctypes.c_char * 256),
+        ("pipelineCacheUUID", ctypes.c_uint8 * 16),
+    ]
+
+
+def main():
+    name = ctypes.util.find_library("vulkan") or "libvulkan.so.1"
+    try:
+        vk = ctypes.CDLL(name)
+    except OSError as exc:
+        print(f"cannot load {name}: {exc}")
+        return 2
+
+    vk.vkCreateInstance.argtypes = [
+        ctypes.POINTER(VkInstanceCreateInfo),
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_void_p),
+    ]
+    vk.vkCreateInstance.restype = ctypes.c_int
+    vk.vkEnumeratePhysicalDevices.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_uint32),
+        ctypes.c_void_p,
+    ]
+    vk.vkEnumeratePhysicalDevices.restype = ctypes.c_int
+    vk.vkDestroyInstance.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    vk.vkGetPhysicalDeviceProperties.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(VkPhysicalDeviceProperties),
+    ]
+
+    app = VkApplicationInfo(
+        sType=VK_STRUCTURE_TYPE_APPLICATION_INFO,
+        pApplicationName=b"vk-probe",
+        applicationVersion=1,
+        pEngineName=b"anland",
+        engineVersion=1,
+        apiVersion=VK_API_VERSION_1_0,
+    )
+    info = VkInstanceCreateInfo(
+        sType=VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
+        pApplicationInfo=ctypes.pointer(app),
+    )
+    instance = ctypes.c_void_p()
+    res = vk.vkCreateInstance(ctypes.byref(info), None, ctypes.byref(instance))
+    print(f"vkCreateInstance -> {res}")
+    if res != 0:
+        return 1
+
+    count = ctypes.c_uint32(0)
+    res = vk.vkEnumeratePhysicalDevices(instance, ctypes.byref(count), None)
+    print(f"vkEnumeratePhysicalDevices -> {res}, count={count.value}")
+    if res != 0:
+        return 1
+
+    if count.value:
+        handles = (ctypes.c_void_p * count.value)()
+        res = vk.vkEnumeratePhysicalDevices(instance, ctypes.byref(count), handles)
+        print(f"second enumerate -> {res}")
+        for i, handle in enumerate(handles):
+            props = VkPhysicalDeviceProperties()
+            vk.vkGetPhysicalDeviceProperties(handle, ctypes.byref(props))
+            print(
+                f"  [{i}] {props.deviceName.decode(errors='replace')} "
+                f"vendor=0x{props.vendorID:04x} device=0x{props.deviceID:04x} "
+                f"api={props.apiVersion >> 22}.{(props.apiVersion >> 12) & 0x3ff}"
+            )
+    else:
+        print("no physical devices: PanVK did not open a kbase node")
+        print("check /dev/mali0 permissions and dmesg for kbase errors")
+
+    # Destroying the instance and leaving through _exit avoids a loader
+    # teardown crash that some ICDs trigger at process exit.
+    vk.vkDestroyInstance(instance, None)
+    sys.stdout.flush()
+    os._exit(0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
