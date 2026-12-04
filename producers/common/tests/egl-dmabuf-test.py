@@ -9,6 +9,7 @@ the EGL side.
 Usage:
   python3 egl-dmabuf-test.py [--width=3008] [--height=2120] [--modifier=0] [--format=AR24|AB24|XR24|XB24]
   python3 egl-dmabuf-test.py --format=AB24 --bind     also bind it as a GL texture
+  python3 egl-dmabuf-test.py --platform=device        use an EGLDevice display (what niri does)
 """
 
 import ctypes
@@ -18,6 +19,7 @@ import struct
 import sys
 
 EGL_PLATFORM_SURFACELESS_MESA = 0x31DD
+EGL_PLATFORM_DEVICE_EXT = 0x313F
 EGL_LINUX_DMA_BUF_EXT = 0x3270
 EGL_LINUX_DRM_FOURCC_EXT = 0x3271
 EGL_DMA_BUF_PLANE0_FD_EXT = 0x3272
@@ -170,8 +172,36 @@ def main(argv):
     display_proto = ctypes.CFUNCTYPE(
         ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p
     )
-    dpy = display_proto(get_platform)(EGL_PLATFORM_SURFACELESS_MESA, None, None)
-    print(f"eglGetPlatformDisplayEXT(surfaceless) -> {hex(dpy) if dpy else 'NULL'}")
+
+    platform = "surfaceless"
+    for arg in argv:
+        if arg.startswith("--platform="):
+            platform = arg.split("=", 1)[1]
+
+    if platform == "device":
+        # niri prefers a display created from an EGLDevice when one enumerates,
+        # and that display does not necessarily advertise the same extensions
+        # as the surfaceless one.
+        get_devices = egl.eglGetProcAddress(b"eglQueryDevicesEXT")
+        if not get_devices:
+            print("eglQueryDevicesEXT: not available")
+            return 3
+        query_proto = ctypes.CFUNCTYPE(
+            ctypes.c_uint, ctypes.c_int, ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(ctypes.c_int)
+        )
+        count = ctypes.c_int(0)
+        query_proto(get_devices)(0, None, ctypes.byref(count))
+        print(f"eglQueryDevicesEXT -> {count.value} device(s)")
+        if count.value <= 0:
+            print("no EGL device: niri would fall back to surfaceless")
+            return 3
+        devices = (ctypes.c_void_p * count.value)()
+        query_proto(get_devices)(count.value, devices, ctypes.byref(count))
+        dpy = display_proto(get_platform)(EGL_PLATFORM_DEVICE_EXT, devices[0], None)
+        print(f"eglGetPlatformDisplayEXT(device) -> {hex(dpy) if dpy else 'NULL'}")
+    else:
+        dpy = display_proto(get_platform)(EGL_PLATFORM_SURFACELESS_MESA, None, None)
+        print(f"eglGetPlatformDisplayEXT(surfaceless) -> {hex(dpy) if dpy else 'NULL'}")
     egl.eglInitialize.argtypes = [
         ctypes.c_void_p,
         ctypes.POINTER(ctypes.c_int),
