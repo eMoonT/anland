@@ -49,6 +49,29 @@ class VkInstanceCreateInfo(ctypes.Structure):
     ]
 
 
+class VkMemoryType(ctypes.Structure):
+    _fields_ = [
+        ("propertyFlags", ctypes.c_uint32),
+        ("heapIndex", ctypes.c_uint32),
+    ]
+
+
+class VkMemoryHeap(ctypes.Structure):
+    _fields_ = [
+        ("size", ctypes.c_uint64),
+        ("flags", ctypes.c_uint32),
+    ]
+
+
+class VkPhysicalDeviceMemoryProperties(ctypes.Structure):
+    _fields_ = [
+        ("memoryTypeCount", ctypes.c_uint32),
+        ("memoryTypes", VkMemoryType * 32),
+        ("memoryHeapCount", ctypes.c_uint32),
+        ("memoryHeaps", VkMemoryHeap * 16),
+    ]
+
+
 class VkPhysicalDeviceProperties(ctypes.Structure):
     _fields_ = [
         ("apiVersion", ctypes.c_uint32),
@@ -82,6 +105,10 @@ def main():
     ]
     vk.vkEnumeratePhysicalDevices.restype = ctypes.c_int
     vk.vkDestroyInstance.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    vk.vkGetPhysicalDeviceMemoryProperties.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(VkPhysicalDeviceMemoryProperties),
+    ]
     vk.vkGetPhysicalDeviceProperties.argtypes = [
         ctypes.c_void_p,
         ctypes.POINTER(VkPhysicalDeviceProperties),
@@ -123,6 +150,20 @@ def main():
                 f"vendor=0x{props.vendorID:04x} device=0x{props.deviceID:04x} "
                 f"api={props.apiVersion >> 22}.{(props.apiVersion >> 12) & 0x3ff}"
             )
+            mem = VkPhysicalDeviceMemoryProperties()
+            vk.vkGetPhysicalDeviceMemoryProperties(handle, ctypes.byref(mem))
+            for h in range(mem.memoryHeapCount):
+                heap = mem.memoryHeaps[h]
+                print(
+                    f"      heap {h}: {heap.size / (1024 * 1024):.1f} MiB "
+                    f"flags=0x{heap.flags:x}"
+                )
+            for t in range(mem.memoryTypeCount):
+                mt = mem.memoryTypes[t]
+                print(
+                    f"      type {t}: heap={mt.heapIndex} "
+                    f"flags=0x{mt.propertyFlags:x}"
+                )
     else:
         print("no physical devices: PanVK did not open a kbase node")
         print("check /dev/mali0 permissions and dmesg for kbase errors")
