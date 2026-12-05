@@ -43,4 +43,9 @@ int fdpass_send(int sock, const void *data, size_t len,
 int fdpass_recv(int sock, void *data, size_t len,
                 int *fds, int max_fds, int *fds_received);
 
+/* fdpass_recv with additional recvmsg flags (e.g. MSG_DONTWAIT for the
+ * staged, non-blocking readers). MSG_CMSG_CLOEXEC is always added. */
+int fdpass_recv_flags(int sock, void *data, size_t len,
+                      int *fds, int max_fds, int *fds_received, int flags);
+
 #endif
