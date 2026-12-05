@@ -1,1 +1,111 @@
-I2lmbmRlZiBfR05VX1NPVVJDRQojZGVmaW5lIF9HTlVfU09VUkNFIC8qIGZvciByZWN2bXNnKCkvU0NNX1JJR0hUUyAqLwojZW5kaWYKI2luY2x1ZGUgImZkcGFzcy5oIgoKI2luY2x1ZGUgPGVycm5vLmg+CiNpbmNsdWRlIDxzdHJpbmcuaD4KI2luY2x1ZGUgPHN5cy9zb2NrZXQuaD4KI2luY2x1ZGUgPHVuaXN0ZC5oPgoKaW50IGZkcGFzc19zZW5kKGludCBzb2NrLCBjb25zdCB2b2lkICpkYXRhLCBzaXplX3QgbGVuLAogICAgICAgICAgICAgICAgY29uc3QgaW50ICpmZHMsIGludCBmZF9jb3VudCwgaW50IGZsYWdzKQp7CiAgICBpZiAoZmRfY291bnQgPCAwIHx8IGZkX2NvdW50ID4gRkRQQVNTX01BWF9GRFMgfHwgKGZkX2NvdW50ICYmICFmZHMpIHx8CiAgICAgICAgKGxlbiAmJiAhZGF0YSkgfHwgKGZkX2NvdW50ICYmICFsZW4pKSB7CiAgICAgICAgLyogQW5jaWxsYXJ5IGRhdGEgbmVlZHMgYXQgbGVhc3Qgb25lIHBheWxvYWQgYnl0ZSB0byByaWRlIG9uLiAqLwogICAgICAgIGVycm5vID0gRUlOVkFMOwogICAgICAgIHJldHVybiAtMTsKICAgIH0KCiAgICBjb25zdCBjaGFyICpwID0gZGF0YTsKICAgIHNpemVfdCBzZW50ID0gMDsKICAgIGludCBhdHRhY2ggPSBmZF9jb3VudCA+IDA7CiAgICB3aGlsZSAoc2VudCA8IGxlbiB8fCBhdHRhY2gpIHsKICAgICAgICBzdHJ1Y3QgaW92ZWMgaW92ID0geyAuaW92X2Jhc2UgPSAodm9pZCAqKShwICsgc2VudCksCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLmlvdl9sZW4gPSBsZW4gLSBzZW50IH07CiAgICAgICAgY2hhciBjb250cm9sW0NNU0dfU1BBQ0Uoc2l6ZW9mKGludCkgKiBGRFBBU1NfTUFYX0ZEUyldOwogICAgICAgIHN0cnVjdCBtc2doZHIgbXNnID0geyAubXNnX2lvdiA9ICZpb3YsIC5tc2dfaW92bGVuID0gMSB9OwogICAgICAgIGlmIChhdHRhY2gpIHsKICAgICAgICAgICAgbWVtc2V0KGNvbnRyb2wsIDAsIHNpemVvZihjb250cm9sKSk7CiAgICAgICAgICAgIG1zZy5tc2dfY29udHJvbCA9IGNvbnRyb2w7CiAgICAgICAgICAgIG1zZy5tc2dfY29udHJvbGxlbiA9IENNU0dfU1BBQ0Uoc2l6ZW9mKGludCkgKiAoc2l6ZV90KWZkX2NvdW50KTsKICAgICAgICAgICAgc3RydWN0IGNtc2doZHIgKmMgPSBDTVNHX0ZJUlNUSERSKCZtc2cpOwogICAgICAgICAgICBjLT5jbXNnX2xldmVsID0gU09MX1NPQ0tFVDsKICAgICAgICAgICAgYy0+Y21zZ190eXBlID0gU0NNX1JJR0hUUzsKICAgICAgICAgICAgYy0+Y21zZ19sZW4gPSBDTVNHX0xFTihzaXplb2YoaW50KSAqIChzaXplX3QpZmRfY291bnQpOwogICAgICAgICAgICBtZW1jcHkoQ01TR19EQVRBKGMpLCBmZHMsIHNpemVvZihpbnQpICogKHNpemVfdClmZF9jb3VudCk7CiAgICAgICAgfQogICAgICAgIHNzaXplX3QgbiA9IHNlbmRtc2coc29jaywgJm1zZywgZmxhZ3MgfCBNU0dfTk9TSUdOQUwpOwogICAgICAgIGlmIChuIDwgMCkgewogICAgICAgICAgICBpZiAoZXJybm8gPT0gRUlOVFIpCiAgICAgICAgICAgICAgICBjb250aW51ZTsKICAgICAgICAgICAgcmV0dXJuIC0xOyAvKiBpbmNsdWRlcyBFQUdBSU4gdW5kZXIgTVNHX0RPTlRXQUlUICovCiAgICAgICAgfQogICAgICAgIGF0dGFjaCA9IDA7IC8qIGFuY2lsbGFyeSBkYXRhIHJpZGVzIHRoZSBmaXJzdCBjaHVuayBvbmx5ICovCiAgICAgICAgaWYgKG4gPT0gMCkgewogICAgICAgICAgICBlcnJubyA9IEVJTzsgLyogbm8gcHJvZ3Jlc3MgcG9zc2libGU7IGRvIG5vdCBzcGluICovCiAgICAgICAgICAgIHJldHVybiAtMTsKICAgICAgICB9CiAgICAgICAgc2VudCArPSAoc2l6ZV90KW47CiAgICB9CiAgICByZXR1cm4gMDsKfQoKaW50IGZkcGFzc19yZWN2KGludCBzb2NrLCB2b2lkICpkYXRhLCBzaXplX3QgbGVuLAogICAgICAgICAgICAgICAgaW50ICpmZHMsIGludCBtYXhfZmRzLCBpbnQgKmZkc19yZWNlaXZlZCkKewogICAgaWYgKG1heF9mZHMgPCAwIHx8IG1heF9mZHMgPiBGRFBBU1NfTUFYX0ZEUyB8fCAobWF4X2ZkcyAmJiAhZmRzKSB8fAogICAgICAgICFmZHNfcmVjZWl2ZWQpIHsKICAgICAgICBlcnJubyA9IEVJTlZBTDsKICAgICAgICByZXR1cm4gLTE7CiAgICB9CiAgICAqZmRzX3JlY2VpdmVkID0gMDsKCiAgICBzdHJ1Y3QgaW92ZWMgaW92ID0geyAuaW92X2Jhc2UgPSBkYXRhLCAuaW92X2xlbiA9IGxlbiB9OwogICAgY2hhciBjb250cm9sW0NNU0dfU1BBQ0Uoc2l6ZW9mKGludCkgKiBGRFBBU1NfTUFYX0ZEUyldOwogICAgbWVtc2V0KGNvbnRyb2wsIDAsIHNpemVvZihjb250cm9sKSk7CiAgICBzdHJ1Y3QgbXNnaGRyIG1zZyA9IHsgLm1zZ19pb3YgPSAmaW92LCAubXNnX2lvdmxlbiA9IDEsCiAgICAgICAgICAgICAgICAgICAgICAgICAgLm1zZ19jb250cm9sID0gY29udHJvbCwKICAgICAgICAgICAgICAgICAgICAgICAgICAubXNnX2NvbnRyb2xsZW4gPSBzaXplb2YoY29udHJvbCkgfTsKCiAgICBzc2l6ZV90IG4gPSByZWN2bXNnKHNvY2ssICZtc2csIE1TR19DTVNHX0NMT0VYRUMpOwogICAgaWYgKG4gPD0gMCkKICAgICAgICByZXR1cm4gLTE7CgogICAgaW50IGNvdW50ID0gMDsKICAgIGludCBvdmVyZmxvdyA9IChtc2cubXNnX2ZsYWdzICYgKE1TR19DVFJVTkMgfCBNU0dfVFJVTkMpKSAhPSAwOwogICAgZm9yIChzdHJ1Y3QgY21zZ2hkciAqYyA9IENNU0dfRklSU1RIRFIoJm1zZyk7IGM7CiAgICAgICAgIGMgPSBDTVNHX05YVEhEUigmbXNnLCBjKSkgewogICAgICAgIGlmIChjLT5jbXNnX2xldmVsICE9IFNPTF9TT0NLRVQgfHwgYy0+Y21zZ190eXBlICE9IFNDTV9SSUdIVFMpCiAgICAgICAgICAgIGNvbnRpbnVlOwogICAgICAgIHNpemVfdCBieXRlcyA9IGMtPmNtc2dfbGVuIC0gQ01TR19MRU4oMCk7CiAgICAgICAgaWYgKGJ5dGVzICUgc2l6ZW9mKGludCkpIHsKICAgICAgICAgICAgb3ZlcmZsb3cgPSAxOwogICAgICAgICAgICBjb250aW51ZTsKICAgICAgICB9CiAgICAgICAgaW50ICphcnJpdmVkID0gKGludCAqKUNNU0dfREFUQShjKTsKICAgICAgICBmb3IgKHNpemVfdCBpID0gMDsgaSA8IGJ5dGVzIC8gc2l6ZW9mKGludCk7IGkrKykgewogICAgICAgICAgICBpZiAoY291bnQgPCBtYXhfZmRzKQogICAgICAgICAgICAgICAgZmRzW2NvdW50KytdID0gYXJyaXZlZFtpXTsKICAgICAgICAgICAgZWxzZSB7CiAgICAgICAgICAgICAgICBjbG9zZShhcnJpdmVkW2ldKTsKICAgICAgICAgICAgICAgIG92ZXJmbG93ID0gMTsKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KCiAgICBpZiAob3ZlcmZsb3cpIHsKICAgICAgICAvKiBUaGUgc3RyZWFtIGNhbiBubyBsb25nZXIgYmUgdHJ1c3RlZDogZHJvcCB0aGUgZmRzIHdlIGtlcHQgc28KICAgICAgICAgKiB0aGUgY2FsbGVyIGNhbm5vdCBhY3Qgb24gYSBwYXJ0aWFsIHNldCwgYW5kIHJlcG9ydCBhIHByb3RvY29sCiAgICAgICAgICogZXJyb3IgaW5zdGVhZCBvZiBhIHNpbGVudCB0cnVuY2F0aW9uLiAqLwogICAgICAgIGZvciAoaW50IGkgPSAwOyBpIDwgY291bnQ7IGkrKykKICAgICAgICAgICAgY2xvc2UoZmRzW2ldKTsKICAgICAgICAqZmRzX3JlY2VpdmVkID0gMDsKICAgICAgICBlcnJubyA9IEVQUk9UTzsKICAgICAgICByZXR1cm4gLTE7CiAgICB9CgogICAgKmZkc19yZWNlaXZlZCA9IGNvdW50OwogICAgcmV0dXJuIChpbnQpbjsKfQo=
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE /* for recvmsg()/SCM_RIGHTS */
+#endif
+#include "fdpass.h"
+
+#include <errno.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+int fdpass_send(int sock, const void *data, size_t len,
+                const int *fds, int fd_count, int flags)
+{
+    if (fd_count < 0 || fd_count > FDPASS_MAX_FDS || (fd_count && !fds) ||
+        (len && !data) || (fd_count && !len)) {
+        /* Ancillary data needs at least one payload byte to ride on. */
+        errno = EINVAL;
+        return -1;
+    }
+
+    const char *p = data;
+    size_t sent = 0;
+    int attach = fd_count > 0;
+    while (sent < len || attach) {
+        struct iovec iov = { .iov_base = (void *)(p + sent),
+                             .iov_len = len - sent };
+        char control[CMSG_SPACE(sizeof(int) * FDPASS_MAX_FDS)];
+        struct msghdr msg = { .msg_iov = &iov, .msg_iovlen = 1 };
+        if (attach) {
+            memset(control, 0, sizeof(control));
+            msg.msg_control = control;
+            msg.msg_controllen = CMSG_SPACE(sizeof(int) * (size_t)fd_count);
+            struct cmsghdr *c = CMSG_FIRSTHDR(&msg);
+            c->cmsg_level = SOL_SOCKET;
+            c->cmsg_type = SCM_RIGHTS;
+            c->cmsg_len = CMSG_LEN(sizeof(int) * (size_t)fd_count);
+            memcpy(CMSG_DATA(c), fds, sizeof(int) * (size_t)fd_count);
+        }
+        ssize_t n = sendmsg(sock, &msg, flags | MSG_NOSIGNAL);
+        if (n < 0) {
+            if (errno == EINTR)
+                continue;
+            return -1; /* includes EAGAIN under MSG_DONTWAIT */
+        }
+        attach = 0; /* ancillary data rides the first chunk only */
+        if (n == 0) {
+            errno = EIO; /* no progress possible; do not spin */
+            return -1;
+        }
+        sent += (size_t)n;
+    }
+    return 0;
+}
+
+int fdpass_recv(int sock, void *data, size_t len,
+                int *fds, int max_fds, int *fds_received)
+{
+    if (max_fds < 0 || max_fds > FDPASS_MAX_FDS || (max_fds && !fds) ||
+        !fds_received) {
+        errno = EINVAL;
+        return -1;
+    }
+    *fds_received = 0;
+
+    struct iovec iov = { .iov_base = data, .iov_len = len };
+    char control[CMSG_SPACE(sizeof(int) * FDPASS_MAX_FDS)];
+    memset(control, 0, sizeof(control));
+    struct msghdr msg = { .msg_iov = &iov, .msg_iovlen = 1,
+                          .msg_control = control,
+                          .msg_controllen = sizeof(control) };
+
+    ssize_t n = recvmsg(sock, &msg, MSG_CMSG_CLOEXEC);
+    if (n <= 0)
+        return -1;
+
+    int count = 0;
+    int overflow = (msg.msg_flags & (MSG_CTRUNC | MSG_TRUNC)) != 0;
+    for (struct cmsghdr *c = CMSG_FIRSTHDR(&msg); c;
+         c = CMSG_NXTHDR(&msg, c)) {
+        if (c->cmsg_level != SOL_SOCKET || c->cmsg_type != SCM_RIGHTS)
+            continue;
+        size_t bytes = c->cmsg_len - CMSG_LEN(0);
+        if (bytes % sizeof(int)) {
+            overflow = 1;
+            continue;
+        }
+        int *arrived = (int *)CMSG_DATA(c);
+        for (size_t i = 0; i < bytes / sizeof(int); i++) {
+            if (count < max_fds)
+                fds[count++] = arrived[i];
+            else {
+                close(arrived[i]);
+                overflow = 1;
+            }
+        }
+    }
+
+    if (overflow) {
+        /* The stream can no longer be trusted: drop the fds we kept so
+         * the caller cannot act on a partial set, and report a protocol
+         * error instead of a silent truncation. */
+        for (int i = 0; i < count; i++)
+            close(fds[i]);
+        *fds_received = 0;
+        errno = EPROTO;
+        return -1;
+    }
+
+    *fds_received = count;
+    return (int)n;
+}
