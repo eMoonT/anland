@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Ubuntu 26.04 ARM64: current Niri/Smithay + xwayland-satellite + patched Xwayland.
-# Usage: ANLAND_WITH_DEPS=1 JOBS=4 ANLAND_INSTALL=0 bash build.sh
+# Usage: JOBS=4 ANLAND_INSTALL=0 bash build.sh
+# Build dependencies install automatically; ANLAND_WITH_DEPS=0 skips that.
 # Default Niri D-Bus/systemd/PipeWire features are retained; no graphical startup.
 set -uo pipefail
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || exit 1
@@ -10,7 +11,7 @@ WORKDIR=$(realpath -m -- "${WORKDIR:-${XDG_CACHE_HOME:-$HOME/.cache}/anland-niri
 ARTIFACTS_DIR=$(realpath -m -- "${ARTIFACTS_DIR:-$SCRIPT_DIR/artifacts}") || exit 1
 JOBS=${JOBS:-4}
 ANLAND_INSTALL=${ANLAND_INSTALL:-0}
-ANLAND_WITH_DEPS=${ANLAND_WITH_DEPS:-0}
+ANLAND_WITH_DEPS=${ANLAND_WITH_DEPS:-1}
 ANLAND_OFFLINE=${ANLAND_OFFLINE:-0}
 log() { printf '\n==> %s\n' "$*"; }
 die() { printf 'niri-build: %s\n' "$*" >&2; exit 1; }
@@ -29,7 +30,7 @@ ubuntu_preflight() {
     done
 }
 ubuntu_dependencies() {
-    [[ ${ANLAND_WITH_DEPS:-0} == 1 ]] || return 0
+    [[ ${ANLAND_WITH_DEPS:-1} == 1 ]] || return 0
     [[ ${ANLAND_OFFLINE:-0} == 0 ]] || die 'dependency installation requires network'
     if [[ -f /etc/apt/sources.list.d/ubuntu.sources ]]; then
         run sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
