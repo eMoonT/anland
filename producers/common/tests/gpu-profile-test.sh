@@ -298,16 +298,18 @@ assert_eq 'gbm override 1: no GBM device invented' unset "$(sed -n 3p <<<"$out")
 # "empty root" for "already probed", so detection silently fell back to
 # software on Mali hardware. White-box: redirect the path helper at a
 # mock tree while the root itself stays empty.
-root=$(new_root empty-root)
-mkdir -p "$root/dev"
-: >"$root/dev/mali0"
+mockroot=$(new_root empty-root)
+mkdir -p "$mockroot/dev"
+: >"$mockroot/dev/mali0"
 out=$(
     case_env
     unset ANLAND_GPU_ROOT
     # shellcheck source=/dev/null
     . "$PROFILE_SH"
+    # The mock variable must not be called $root: _anland_gpu_probe declares
+    # a local $root, and bash's dynamic scoping would shadow ours with it.
     # shellcheck disable=SC2317  # called indirectly by the sourced script
-    _anland_gpu_path() { printf '%s%s' "$root" "$1"; }
+    _anland_gpu_path() { printf '%s%s' "$mockroot" "$1"; }
     anland_gpu_detect
 )
 assert_eq 'empty root still probes: mali-kbase' mali-kbase "$out"
