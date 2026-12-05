@@ -61,11 +61,15 @@ int fdpass_recv(int sock, void *data, size_t len,
 int fdpass_recv_flags(int sock, void *data, size_t len,
                       int *fds, int max_fds, int *fds_received, int flags)
 {
-    if (max_fds < 0 || max_fds > FDPASS_MAX_FDS || (max_fds && !fds) ||
-        !fds_received) {
+    if (max_fds < 0 || max_fds > FDPASS_MAX_FDS || (max_fds && !fds)) {
         errno = EINVAL;
         return -1;
     }
+    /* fds_received is a pure out-report and may be NULL for callers that
+     * only read a header (e.g. frame_recv_hdr in try_exit_fallback). */
+    int dummy;
+    if (!fds_received)
+        fds_received = &dummy;
     *fds_received = 0;
 
     struct iovec iov = { .iov_base = data, .iov_len = len };

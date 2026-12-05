@@ -64,6 +64,26 @@ static void test_roundtrip_at_limit(void)
     close(sv[1]);
 }
 
+static void test_null_fds_received(void)
+{
+    /* Regression: a header-only reader may pass fds_received == NULL
+     * (frame_recv_hdr in the consumer's try_exit_fallback does). Phase 3
+     * routed that call through fdpass, whose EINVAL on NULL made
+     * try_exit_fallback fail forever and stuck the consumer in fallback
+     * mode (black screen). NULL must be accepted as "not interested". */
+    int sv[2];
+    pair(sv);
+    const char payload[] = "hdr";
+    assert(fdpass_send(sv[0], payload, sizeof(payload), NULL, 0, 0) == 0);
+
+    char buf[16];
+    assert(fdpass_recv(sv[1], buf, sizeof(payload), NULL, 0, NULL) ==
+           (int)sizeof(payload));
+    assert(memcmp(buf, payload, sizeof(payload)) == 0);
+    close(sv[0]);
+    close(sv[1]);
+}
+
 static void test_zero_fds(void)
 {
     int sv[2];
@@ -183,6 +203,7 @@ int main(void)
 {
     test_roundtrip_at_limit();
     test_zero_fds();
+    test_null_fds_received();
     test_send_over_limit_rejected();
     test_recv_over_limit_is_protocol_error();
     test_sequential_messages_do_not_mix();
