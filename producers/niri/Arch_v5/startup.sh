@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Explicit opt-in only: never run from build/package scripts.
+# Running this script IS the opt-in: never run it from build/package scripts.
 set -euo pipefail
-[[ "${ANLAND_START_NIRI:-}" == YES ]] || { echo 'Set ANLAND_START_NIRI=YES to launch a separate niri session.' >&2; exit 1; }
 SOCK="${ANLAND_SOCKET:-/run/display.sock}"
 [[ -S "$SOCK" ]] || { echo "Missing display socket: $SOCK" >&2; exit 1; }
 for process in niri niri-anland kwin_wayland Hyprland gnome-shell plasmashell startplasma-wayland; do

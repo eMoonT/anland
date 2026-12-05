@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Debian 13 ARM64: latest Niri/Smithay/xwayland-satellite plus patched Xwayland.
-# Usage: ANLAND_WITH_DEPS=1 JOBS=4 ANLAND_INSTALL=0 bash build.sh
+# Usage: JOBS=4 ANLAND_INSTALL=0 bash build.sh
+# Build dependencies install automatically; ANLAND_WITH_DEPS=0 skips that.
 # Default Niri D-Bus/systemd/PipeWire features are retained; no graphical startup.
 set -uo pipefail
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || exit 1
@@ -10,7 +11,7 @@ WORKDIR=$(realpath -m -- "${WORKDIR:-${XDG_CACHE_HOME:-$HOME/.cache}/anland-niri
 ARTIFACTS_DIR=$(realpath -m -- "${ARTIFACTS_DIR:-$SCRIPT_DIR/artifacts}") || exit 1
 JOBS=${JOBS:-4}
 ANLAND_INSTALL=${ANLAND_INSTALL:-0}
-ANLAND_WITH_DEPS=${ANLAND_WITH_DEPS:-0}
+ANLAND_WITH_DEPS=${ANLAND_WITH_DEPS:-1}
 ANLAND_OFFLINE=${ANLAND_OFFLINE:-0}
 ANLAND_STAGE=${ANLAND_STAGE:-build}
 log() { printf '\n==> %s\n' "$*"; }
@@ -31,7 +32,7 @@ debian_preflight() {
     done
 }
 debian_dependencies() {
-    [[ ${ANLAND_WITH_DEPS:-0} == 1 ]] || return 0
+    [[ ${ANLAND_WITH_DEPS:-1} == 1 ]] || return 0
     [[ ${ANLAND_OFFLINE:-0} == 0 ]] || die 'dependency installation requires network'
     # Follow kde/Debian13_v5: enable native deb-src, then use apt source/build-dep.
     if ! grep -rqsE '^Types:.*deb-src|^deb-src[[:space:]]' \
@@ -154,7 +155,7 @@ prepare_debian_rust() {
     export RUSTUP_HOME="$WORKDIR/rustup"
     RUSTUP_TOOLCHAIN=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["rust_toolchain"])' "$SCRIPT_DIR/sources.json") || die 'cannot read locked Rust toolchain'
     export RUSTUP_TOOLCHAIN
-    command -v rustup >/dev/null || die 'rustup required (ANLAND_WITH_DEPS=1)'
+    command -v rustup >/dev/null || die 'rustup required (dependency installation did not provide it)'
     if ! rustup run "$RUSTUP_TOOLCHAIN" rustc --version >/dev/null 2>&1; then
         [[ $ANLAND_OFFLINE == 0 ]] || die 'offline locked Rust toolchain missing'
         run rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update

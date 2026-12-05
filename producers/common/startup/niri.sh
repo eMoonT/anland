@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Explicit opt-in launch; packaging never runs this script or restarts a session.
+# Running this script IS the opt-in launch; packaging never runs it or
+# restarts a session.
 set -uo pipefail
 die() { printf 'niri-anland: %s\n' "$*" >&2; exit 1; }
 BIN=${NIRI_ANLAND_BIN:-/usr/bin/niri-anland}
 case ${1:-} in
-    --help) printf '%s\n' 'ANLAND_START_NIRI=YES niri-anland-start [Niri options]' 'niri-anland-start --check|--version'; exit 0 ;;
+    --help) printf '%s\n' 'niri-anland-start [Niri options]' 'niri-anland-start --check|--version'; exit 0 ;;
     --version) exec "$BIN" --version ;;
 esac
 [[ -x $BIN ]] || die "missing compositor: $BIN"
@@ -35,6 +36,22 @@ else
     export MESA_LOADER_DRIVER_OVERRIDE=kgsl GALLIUM_DRIVER=freedreno FD_FORCE_KGSL=1
 fi
 export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+if [[ ! -d $XDG_RUNTIME_DIR ]]; then
+    # logind normally creates /run/user/<uid>; a container without logind
+    # may lack it entirely, so create it on first launch.
+    mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null && chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null
+fi
+if [[ ! -d $XDG_RUNTIME_DIR || ! -O $XDG_RUNTIME_DIR || ! -w $XDG_RUNTIME_DIR ]]; then
+    # /run may be read-only or owned by another uid in the container, in
+    # which case the directory cannot be created there at all: fall back
+    # to a private directory under the user's home.
+    _anland_runtime_fallback=$HOME/.anland/runtime
+    if mkdir -p "$_anland_runtime_fallback" 2>/dev/null &&
+        chmod 700 "$_anland_runtime_fallback" 2>/dev/null; then
+        export XDG_RUNTIME_DIR=$_anland_runtime_fallback
+    fi
+    unset _anland_runtime_fallback
+fi
 [[ -d $XDG_RUNTIME_DIR && -O $XDG_RUNTIME_DIR && -w $XDG_RUNTIME_DIR ]] || die 'invalid runtime directory'
 [[ -S $ANLAND_SOCKET ]] || die 'missing Anland socket'
 if [[ ${1:-} == --check ]]; then
@@ -43,7 +60,6 @@ if [[ ${1:-} == --check ]]; then
     [[ $linkage != *'not found'* ]] || die 'runtime library missing'
     printf 'NIRI_ANLAND_PREFLIGHT_OK (not a handshake or graphical test)\n'; exit 0
 fi
-[[ ${ANLAND_START_NIRI:-} == YES ]] || die 'set ANLAND_START_NIRI=YES to launch'
 exec 9>"$XDG_RUNTIME_DIR/anland-producer-session.lock" || die 'cannot open session lock'
 flock -n 9 || die 'another producer owns the session'
 for name in niri niri-anland kwin_wayland Hyprland gnome-shell mango gamescope weston; do

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fedora aarch64: Niri/Smithay + satellite + patched Xwayland native RPMs.
-# ANLAND_STAGE=check|prepare|build ANLAND_WITH_DEPS=1 JOBS=4 ANLAND_INSTALL=0
+# ANLAND_STAGE=check|prepare|build JOBS=4 ANLAND_INSTALL=0
+# Build dependencies install automatically; ANLAND_WITH_DEPS=0 skips that.
 set -uo pipefail
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || exit 1
 FEDORA_RELEASE=${SCRIPT_DIR##*/Fedora}
@@ -20,7 +21,9 @@ fedora_preflight() {
     [[ $JOBS =~ ^[1-9][0-9]*$ ]] || fedora_die 'JOBS must be a positive integer'
     local flag
     for flag in ANLAND_INSTALL ANLAND_WITH_DEPS ANLAND_OFFLINE; do
-        printf -v "$flag" '%s' "${!flag:-0}"
+        local flag_default=0
+        [[ $flag == ANLAND_WITH_DEPS ]] && flag_default=1
+        printf -v "$flag" '%s' "${!flag:-$flag_default}"
         [[ ${!flag} =~ ^[01]$ ]] || fedora_die "$flag must be 0 or 1"
     done
     ANLAND_STAGE=${ANLAND_STAGE:-build}
