@@ -47,7 +47,7 @@ target_sources(kwin PRIVATE
     libdisplay_producer/producer_output.c
     libdisplay_producer/producer_present.c
     common/socket_utils.c
-    common/fdpass.c
+    common/fdpass.c framing.c
 )
 target_include_directories(kwin PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}

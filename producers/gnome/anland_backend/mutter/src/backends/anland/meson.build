@@ -37,7 +37,7 @@ mutter_sources += [
   'backends/anland/libdisplay_producer/producer_output.c',
   'backends/anland/libdisplay_producer/producer_present.c',
   'backends/anland/common/socket_utils.c',
-  'backends/anland/common/fdpass.c',
+  'backends/anland/common/fdpass.c framing.c',
   'backends/anland/libdisplay_producer/anland_scene.c',
   'backends/anland/libdisplay_producer/anland_scene_legacy.c',
   'backends/anland/libdisplay_producer/anland_pacing.c',

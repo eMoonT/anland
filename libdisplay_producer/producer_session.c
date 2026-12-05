@@ -3,6 +3,7 @@
 #endif
 #include "display_ctx_internal.h"
 #include "fdpass.h"
+#include "framing.h"
 #include "socket_utils.h"
 
 #include <errno.h>
@@ -240,8 +241,7 @@ static int connect_daemon(display_ctx **out, const char *socket_path, bool defer
         setsockopt(ctx->ctrl_fd, SOL_SOCKET, SO_SNDTIMEO, &io_timeout, sizeof(io_timeout)) < 0)
         goto fail;
 
-    struct ctrl_msg hdr = { .type = CTRL_MSG_PRODUCER_HELLO, .size = 0 };
-    if (send_all(ctx->ctrl_fd, &hdr, sizeof(hdr)) < 0)
+    if (frame_send(ctx->ctrl_fd, CTRL_MSG_PRODUCER_HELLO, NULL, 0, NULL, 0) < 0)
         goto fail;
 
     int ready;

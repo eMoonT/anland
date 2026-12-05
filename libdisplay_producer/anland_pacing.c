@@ -4,8 +4,11 @@
 #include "anland_pacing.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
+
+static void pace_maybe_export(anland_pacing *p);
 
 uint64_t anland_pacing_now_ns(void)
 {
@@ -21,14 +24,42 @@ void anland_pacing_reset(anland_pacing *p)
         memset(p, 0, sizeof(*p));
 }
 
+/* Exponential moving average (alpha = 1/64): recent behaviour dominates.
+ * The old cumulative mean divided by the total sample count, so after a
+ * long smooth history it barely moved when conditions changed — exactly
+ * when the number matters. `count` now only seeds the first sample. */
 static void pace_mean(uint64_t *mean, uint64_t sample, uint64_t count)
 {
     if (!count)
         return;
-    if (sample > *mean)
-        *mean += (sample - *mean) / count;
-    else
-        *mean -= (*mean - sample) / count;
+    if (count == 1) {
+        *mean = sample;
+        return;
+    }
+    const int64_t diff = (int64_t)sample - (int64_t)*mean;
+    *mean = (uint64_t)((int64_t)*mean + diff / 64);
+}
+
+/* Two-segment sliding window: the worst of the current segment and the
+ * previous one approximates the worst of the last ~300 frames without a
+ * ring buffer. */
+#define PACE_WINDOW_SEGMENT 300
+
+static void pace_window(uint64_t *prev, uint64_t *cur, uint64_t *seg_count,
+                        uint64_t sample)
+{
+    if (sample > *cur)
+        *cur = sample;
+    if (++*seg_count >= PACE_WINDOW_SEGMENT) {
+        *prev = *cur;
+        *cur = 0;
+        *seg_count = 0;
+    }
+}
+
+static uint64_t pace_window_worst(uint64_t prev, uint64_t cur)
+{
+    return prev > cur ? prev : cur;
 }
 
 void anland_pacing_note_interval(anland_pacing *p, uint64_t refresh_mhz)
@@ -58,6 +89,9 @@ void anland_pacing_note_flip(anland_pacing *p, uint64_t submitted_at_ns,
         p->submit_to_flip_worst_ns = duration;
     p->submit_to_flip_samples++;
     pace_mean(&p->submit_to_flip_mean_ns, duration, p->submit_to_flip_samples);
+    pace_window(&p->submit_to_flip_worst_prev_ns, &p->submit_to_flip_worst_cur_ns,
+                &p->submit_to_flip_seg_count, duration);
+    pace_maybe_export(p);
 }
 
 void anland_pacing_note_ack(anland_pacing *p, uint64_t submitted_at_ns,
@@ -73,6 +107,8 @@ void anland_pacing_note_ack(anland_pacing *p, uint64_t submitted_at_ns,
             p->flip_to_ack_worst_ns = duration;
         p->flip_to_ack_samples++;
         pace_mean(&p->flip_to_ack_mean_ns, duration, p->flip_to_ack_samples);
+        pace_window(&p->flip_to_ack_worst_prev_ns, &p->flip_to_ack_worst_cur_ns,
+                    &p->flip_to_ack_seg_count, duration);
         if (p->refresh_interval_ns && duration > p->refresh_interval_ns)
             p->frames_over_interval++;
     }
@@ -97,7 +133,8 @@ int anland_pacing_format(const anland_pacing *p, char *buf, size_t size)
         "pacing submitted=%llu flipped=%llu acked=%llu dropped=%llu "
         "over_interval=%llu submit_to_flip_mean_us=%llu submit_to_flip_worst_us=%llu "
         "submit_to_flip_samples=%llu flip_to_ack_mean_us=%llu flip_to_ack_worst_us=%llu "
-        "flip_to_ack_samples=%llu lifetime_worst_us=%llu interval_us=%llu",
+        "flip_to_ack_samples=%llu lifetime_worst_us=%llu interval_us=%llu "
+        "submit_to_flip_worst_window_us=%llu flip_to_ack_worst_window_us=%llu",
         (unsigned long long)p->frames_submitted,
         (unsigned long long)p->frames_flipped,
         (unsigned long long)p->frames_acked,
@@ -110,6 +147,33 @@ int anland_pacing_format(const anland_pacing *p, char *buf, size_t size)
         (unsigned long long)(p->flip_to_ack_worst_ns / 1000ull),
         (unsigned long long)p->flip_to_ack_samples,
         (unsigned long long)(p->frame_lifetime_worst_ns / 1000ull),
-        (unsigned long long)(p->refresh_interval_ns / 1000ull));
+        (unsigned long long)(p->refresh_interval_ns / 1000ull),
+        (unsigned long long)(pace_window_worst(p->submit_to_flip_worst_prev_ns,
+                                              p->submit_to_flip_worst_cur_ns) / 1000ull),
+        (unsigned long long)(pace_window_worst(p->flip_to_ack_worst_prev_ns,
+                                              p->flip_to_ack_worst_cur_ns) / 1000ull));
     return n < 0 || (size_t)n >= size ? -1 : n;
+}
+
+/* Optional export, off by default: with ANLAND_PACING_EXPORT=<path>, one
+ * formatted pacing line is appended every PACE_WINDOW_SEGMENT flipped
+ * frames. The path is read once per process; a failed open disables
+ * export. This is a debugging aid for on-device runs, not telemetry. */
+static void pace_maybe_export(anland_pacing *p)
+{
+    static FILE *out;
+    static int state; /* 0 = unchecked, 1 = on, -1 = off */
+    if (state == 0) {
+        const char *path = getenv("ANLAND_PACING_EXPORT");
+        if (path && *path)
+            out = fopen(path, "a");
+        state = out ? 1 : -1;
+    }
+    if (state < 0 || p->frames_flipped % PACE_WINDOW_SEGMENT != 0)
+        return;
+    char buf[512];
+    if (anland_pacing_format(p, buf, sizeof(buf)) > 0) {
+        fprintf(out, "%s\n", buf);
+        fflush(out);
+    }
 }

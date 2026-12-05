@@ -24,6 +24,7 @@ function(anland_add_producer_target target kind)
         ${ANLAND_PRODUCER_SOURCE_DIR}/anland_buffer_registry.c
         ${ANLAND_PRODUCER_SOURCE_DIR}/../common/socket_utils.c
         ${ANLAND_PRODUCER_SOURCE_DIR}/../common/fdpass.c
+        ${ANLAND_PRODUCER_SOURCE_DIR}/../common/framing.c
         $<TARGET_OBJECTS:anland_presentation>)
     set_target_properties(${target} PROPERTIES POSITION_INDEPENDENT_CODE ON
         C_STANDARD 11 C_STANDARD_REQUIRED ON)

@@ -1,6 +1,8 @@
 #define _GNU_SOURCE
 #include "display_consumer.h"
 #include "../common/socket_utils.h"
+#include "../common/fdpass.h"
+#include "../common/framing.h"
 
 #include <errno.h>
 #include <poll.h>
@@ -187,9 +189,8 @@ static int send_hello_fds(display_ctx *ctx)
     ctx->fence_fd = fv[0];
     ctx->audio_fd = av[0];
 
-    struct ctrl_msg hdr = { .type = CTRL_MSG_CONSUMER_HELLO, .size = 0 };
     int fds[5] = { ctx->buf_ready_efd, fv[1], sv[1], ctx->shm_fd, av[1] };
-    int ret = send_fds(ctx->ctrl_fd, &hdr, sizeof(hdr), fds, 5);
+    int ret = frame_send(ctx->ctrl_fd, CTRL_MSG_CONSUMER_HELLO, NULL, 0, fds, 5);
     close(sv[1]);
     close(fv[1]);
     close(av[1]);
@@ -203,17 +204,9 @@ static int push_dmabufs_internal(display_ctx *ctx)
     if (ctx->stored_count <= 0)
         return 0;
 
-    struct data_msg dhdr = {
-        .type = DATA_MSG_BUFS_READY,
-        .size = ctx->stored_count * sizeof(struct buf_info),
-    };
-    if (send_fds(ctx->data_fd, &dhdr, sizeof(dhdr),
-                 ctx->stored_fds, ctx->stored_count) < 0) {
-        enter_fallback(ctx);
-        return -1;
-    }
-    if (send_all(ctx->data_fd, ctx->stored_infos,
-                 ctx->stored_count * sizeof(struct buf_info)) < 0) {
+    if (frame_send(ctx->data_fd, DATA_MSG_BUFS_READY, ctx->stored_infos,
+                   ctx->stored_count * sizeof(struct buf_info),
+                   ctx->stored_fds, ctx->stored_count) < 0) {
         enter_fallback(ctx);
         return -1;
     }
@@ -232,8 +225,8 @@ static bool try_exit_fallback(display_ctx *ctx)
     if (poll(&pfd, 1, 0) <= 0 || !(pfd.revents & POLLIN))
         return false;
 
-    struct ctrl_msg hdr;
-    if (recv_all(ctx->ctrl_fd, &hdr, sizeof(hdr)) != 0 ||
+    struct frame_hdr hdr;
+    if (frame_recv_hdr(ctx->ctrl_fd, &hdr, NULL, 0, NULL) != (int)sizeof(hdr) ||
         hdr.type != CTRL_MSG_FDS_READY)
         return false;
 
@@ -372,12 +365,8 @@ int set_screen_info(display_ctx *ctx, uint32_t width, uint32_t height, uint32_t 
     ctx->screen_h = height;
     ctx->pixel_format = format;
 
-    struct ctrl_msg hdr = { .type = CTRL_MSG_SCREEN_INFO, .size = sizeof(struct screen_info) };
     struct screen_info si = { .width = width, .height = height, .format = format, .refresh = refresh };
-    uint8_t msg[sizeof(struct ctrl_msg) + sizeof(struct screen_info)];
-    memcpy(msg, &hdr, sizeof(hdr));
-    memcpy(msg + sizeof(hdr), &si, sizeof(si));
-    return send_all(ctx->ctrl_fd, msg, sizeof(msg));
+    return frame_send(ctx->ctrl_fd, CTRL_MSG_SCREEN_INFO, &si, sizeof(si), NULL, 0);
 }
 
 int push_dmabufs(display_ctx *ctx, const int *fds, const struct buf_info *infos, int count)
@@ -436,34 +425,23 @@ int refresh_done(display_ctx *ctx)
     }
     ctx->buffer_pending = false;
 
-    int rfence = -1;
-    char b;
-    struct iovec iov = { .iov_base = &b, .iov_len = 1 };
-    union {
-        char buf[CMSG_SPACE(sizeof(int))];
-        struct cmsghdr align;
-    } cmsg;
-    struct msghdr msg = {
-        .msg_iov = &iov,
-        .msg_iovlen = 1,
-        .msg_control = cmsg.buf,
-        .msg_controllen = sizeof(cmsg.buf),
-    };
     /* Non-blocking even though poll reported POLLIN: if a concurrent enter_fallback
-     * (from a JNI input thread) swapped fence_fd between the poll and this recvmsg,
+     * (from a JNI input thread) swapped fence_fd between the poll and this read,
      * we get EAGAIN (n < 0) instead of reading a stale/foreign socket. A clean EOF
      * (n == 0) means the producer closed the channel -> fall back. No fence in the
-     * message => queue with -1 ("ready now"). */
-    ssize_t n = recvmsg(ctx->fence_fd, &msg, MSG_DONTWAIT);
+     * message => queue with -1 ("ready now"). fdpass additionally rejects a
+     * truncated control message instead of trusting a partial cmsg. */
+    int rfence = -1;
+    char b;
+    int fence_received = 0;
+    ssize_t n = fdpass_recv_flags(ctx->fence_fd, &b, 1, &rfence, 1,
+                                  &fence_received, MSG_DONTWAIT);
     if (n == 0) {
         enter_fallback(ctx);
         return -1;
     }
-    if (n > 0) {
-        struct cmsghdr *c = CMSG_FIRSTHDR(&msg);
-        if (c && c->cmsg_type == SCM_RIGHTS)
-            memcpy(&rfence, CMSG_DATA(c), sizeof(int));
-    }
+    if (n < 0 || !fence_received)
+        return -1;
     return rfence;
 }
 
@@ -472,11 +450,6 @@ int push_input_event(display_ctx *ctx, const struct InputEvent *event)
     if (ctx->fallback)
         return 0;
 
-    struct data_msg hdr = { .type = DATA_MSG_INPUT_EVENT, .size = sizeof(struct InputEvent) };
-    uint8_t msg[sizeof(struct data_msg) + sizeof(struct InputEvent)];
-    memcpy(msg, &hdr, sizeof(hdr));
-    memcpy(msg + sizeof(hdr), event, sizeof(*event));
-
     /* While the producer may still request service fds, serialise against the event
      * thread's two-part fd send (push_input_event_with_fds); once all services are
      * out, data_needs_lock clears and input goes lock-free (hot path). */
@@ -484,7 +457,7 @@ int push_input_event(display_ctx *ctx, const struct InputEvent *event)
     if (locked)
         pthread_mutex_lock(&ctx->data_lock);
     int fd = ctx->data_fd;
-    int r = (fd >= 0) ? send_all(fd, msg, sizeof(msg)) : -1;
+    int r = (fd >= 0) ? frame_send(fd, DATA_MSG_INPUT_EVENT, event, sizeof(*event), NULL, 0) : -1;
     if (locked)
         pthread_mutex_unlock(&ctx->data_lock);
 
@@ -630,18 +603,11 @@ void push_input_event_with_fds(display_ctx *ctx, const struct InputEvent *event,
      * + EXTEND_FDS ancillary). Hold data_lock across BOTH so a concurrent input write
      * can't wedge between them and desync the producer's framed stream. Sent inline
      * here (not via push_input_event) to avoid re-locking data_lock. */
-    struct data_msg hdr = { .type = DATA_MSG_INPUT_EVENT, .size = sizeof(struct InputEvent) };
-    uint8_t msg[sizeof(struct data_msg) + sizeof(struct InputEvent)];
-    memcpy(msg, &hdr, sizeof(hdr));
-    memcpy(msg + sizeof(hdr), event, sizeof(*event));
-
     pthread_mutex_lock(&ctx->data_lock);
     int fd = ctx->data_fd;
-    bool ok = (fd >= 0) && send_all(fd, msg, sizeof(msg)) == 0;
-    if (ok && fd_count > 0) {
-        struct data_msg fhdr = { .type = DATA_MSG_INPUT_EXTEND_FDS, .size = 0 };
-        ok = send_fds(fd, &fhdr, sizeof(fhdr), fds, fd_count) >= 0;
-    }
+    bool ok = (fd >= 0) && frame_send(fd, DATA_MSG_INPUT_EVENT, event, sizeof(*event), NULL, 0) == 0;
+    if (ok && fd_count > 0)
+        ok = frame_send(fd, DATA_MSG_INPUT_EXTEND_FDS, NULL, 0, fds, fd_count) == 0;
     pthread_mutex_unlock(&ctx->data_lock);
 
     if (!ok)
