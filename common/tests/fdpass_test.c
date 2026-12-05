@@ -1,1 +1,176 @@
-LyoKICogZmRwYXNzX3Rlc3Qg4oCUIHVuaXQgdGVzdHMgZm9yIGNvbW1vbi9mZHBhc3MuYywgdGhlIHByb2plY3QncyBzaW5nbGUKICogU0NNX1JJR0hUUyBpbXBsZW1lbnRhdGlvbi4gQ292ZXJzIHRoZSBjYXNlcyB0aGUgb2xkIHNvY2tldF91dGlscwogKiB2ZXJzaW9uIGdvdCB3cm9uZzogdGhlIGZkLWNvdW50IGxpbWl0LCB0cnVuY2F0aW9uL292ZXJmbG93IGhhbmRsaW5nLAogKiBhbmQgYXJndW1lbnQgdmFsaWRhdGlvbiwgcGx1cyB0aGUgcGxhaW4gcm91bmQtdHJpcHMgZXZlcnkgY2FsbGVyCiAqIHJlbGllcyBvbi4KICovCiNpZm5kZWYgX0dOVV9TT1VSQ0UKI2RlZmluZSBfR05VX1NPVVJDRQojZW5kaWYKI2luY2x1ZGUgImZkcGFzcy5oIgojaW5jbHVkZSAic29ja2V0X3V0aWxzLmgiCgojaW5jbHVkZSA8YXNzZXJ0Lmg+CiNpbmNsdWRlIDxlcnJuby5oPgojaW5jbHVkZSA8ZmNudGwuaD4KI2luY2x1ZGUgPHN0cmluZy5oPgojaW5jbHVkZSA8c3lzL2V2ZW50ZmQuaD4KI2luY2x1ZGUgPHN5cy9zb2NrZXQuaD4KI2luY2x1ZGUgPHVuaXN0ZC5oPgoKc3RhdGljIHZvaWQgcGFpcihpbnQgc3ZbMl0pCnsKICAgIGFzc2VydChzb2NrZXRwYWlyKEFGX1VOSVgsIFNPQ0tfU1RSRUFNIHwgU09DS19DTE9FWEVDLCAwLCBzdikgPT0gMCk7Cn0KCnN0YXRpYyB2b2lkIGZpbGxfZmRzKGludCAqZmRzLCBpbnQgY291bnQpCnsKICAgIGZvciAoaW50IGkgPSAwOyBpIDwgY291bnQ7IGkrKykgewogICAgICAgIGZkc1tpXSA9IGV2ZW50ZmQoMCwgRUZEX0NMT0VYRUMpOwogICAgICAgIGFzc2VydChmZHNbaV0gPj0gMCk7CiAgICB9Cn0KCnN0YXRpYyB2b2lkIGNsb3NlX2ZkcyhpbnQgKmZkcywgaW50IGNvdW50KQp7CiAgICBmb3IgKGludCBpID0gMDsgaSA8IGNvdW50OyBpKyspCiAgICAgICAgY2xvc2UoZmRzW2ldKTsKfQoKc3RhdGljIHZvaWQgdGVzdF9yb3VuZHRyaXBfYXRfbGltaXQodm9pZCkKewogICAgaW50IHN2WzJdOwogICAgcGFpcihzdik7CiAgICBpbnQgb3V0W0ZEUEFTU19NQVhfRkRTXSwgaW5bRkRQQVNTX01BWF9GRFNdOwogICAgZmlsbF9mZHMob3V0LCBGRFBBU1NfTUFYX0ZEUyk7CgogICAgY29uc3QgY2hhciBwYXlsb2FkW10gPSAiYW5sYW5kIjsKICAgIGFzc2VydChmZHBhc3Nfc2VuZChzdlswXSwgcGF5bG9hZCwgc2l6ZW9mKHBheWxvYWQpLAogICAgICAgICAgICAgICAgICAgICAgIG91dCwgRkRQQVNTX01BWF9GRFMsIDApID09IDApOwoKICAgIGNoYXIgYnVmWzE2XTsKICAgIGludCBnb3QgPSAtMTsKICAgIGFzc2VydChmZHBhc3NfcmVjdihzdlsxXSwgYnVmLCBzaXplb2YocGF5bG9hZCksCiAgICAgICAgICAgICAgICAgICAgICAgaW4sIEZEUEFTU19NQVhfRkRTLCAmZ290KSA9PSAoaW50KXNpemVvZihwYXlsb2FkKSk7CiAgICBhc3NlcnQoZ290ID09IEZEUEFTU19NQVhfRkRTKTsKICAgIGFzc2VydChtZW1jbXAoYnVmLCBwYXlsb2FkLCBzaXplb2YocGF5bG9hZCkpID09IDApOwogICAgZm9yIChpbnQgaSA9IDA7IGkgPCBnb3Q7IGkrKykKICAgICAgICBhc3NlcnQoZmNudGwoaW5baV0sIEZfR0VURkQpID49IDApOwoKICAgIGNsb3NlX2ZkcyhpbiwgZ290KTsKICAgIGNsb3NlX2ZkcyhvdXQsIEZEUEFTU19NQVhfRkRTKTsKICAgIGNsb3NlKHN2WzBdKTsKICAgIGNsb3NlKHN2WzFdKTsKfQoKc3RhdGljIHZvaWQgdGVzdF96ZXJvX2Zkcyh2b2lkKQp7CiAgICBpbnQgc3ZbMl07CiAgICBwYWlyKHN2KTsKICAgIGNvbnN0IGNoYXIgcGF5bG9hZFtdID0gInBsYWluIjsKICAgIGFzc2VydChmZHBhc3Nfc2VuZChzdlswXSwgcGF5bG9hZCwgc2l6ZW9mKHBheWxvYWQpLCBOVUxMLCAwLCAwKSA9PSAwKTsKCiAgICBjaGFyIGJ1ZlsxNl07CiAgICBpbnQgZ290ID0gLTE7CiAgICBhc3NlcnQoZmRwYXNzX3JlY3Yoc3ZbMV0sIGJ1Ziwgc2l6ZW9mKHBheWxvYWQpLCBOVUxMLCAwLCAmZ290KSA9PQogICAgICAgICAgIChpbnQpc2l6ZW9mKHBheWxvYWQpKTsKICAgIGFzc2VydChnb3QgPT0gMCk7CiAgICBjbG9zZShzdlswXSk7CiAgICBjbG9zZShzdlsxXSk7Cn0KCnN0YXRpYyB2b2lkIHRlc3Rfc2VuZF9vdmVyX2xpbWl0X3JlamVjdGVkKHZvaWQpCnsKICAgIGludCBzdlsyXTsKICAgIHBhaXIoc3YpOwogICAgaW50IGZkc1tGRFBBU1NfTUFYX0ZEUyArIDFdOwogICAgZmlsbF9mZHMoZmRzLCBGRFBBU1NfTUFYX0ZEUyArIDEpOwoKICAgIGVycm5vID0gMDsKICAgIGFzc2VydChmZHBhc3Nfc2VuZChzdlswXSwgIngiLCAxLCBmZHMsIEZEUEFTU19NQVhfRkRTICsgMSwgMCkgPT0gLTEpOwogICAgYXNzZXJ0KGVycm5vID09IEVJTlZBTCk7CgogICAgY2xvc2VfZmRzKGZkcywgRkRQQVNTX01BWF9GRFMgKyAxKTsKICAgIGNsb3NlKHN2WzBdKTsKICAgIGNsb3NlKHN2WzFdKTsKfQoKc3RhdGljIHZvaWQgdGVzdF9yZWN2X292ZXJfbGltaXRfaXNfcHJvdG9jb2xfZXJyb3Iodm9pZCkKewogICAgaW50IHN2WzJdOwogICAgcGFpcihzdik7CiAgICBpbnQgb3V0WzhdOwogICAgZmlsbF9mZHMob3V0LCA4KTsKICAgIGFzc2VydChmZHBhc3Nfc2VuZChzdlswXSwgIngiLCAxLCBvdXQsIDgsIDApID09IDApOwoKICAgIC8qIFJlY2VpdmVyIGFjY2VwdHMgb25seSA0OiB0aGUgZXhjZXNzIG11c3Qgc3VyZmFjZSBhcyBFUFJPVE8gd2l0aAogICAgICogbm90aGluZyBrZXB0LCBuZXZlciBhcyBhIHNpbGVudCB0cnVuY2F0aW9uLiAqLwogICAgaW50IGluWzRdOwogICAgaW50IGdvdCA9IC0xOwogICAgZXJybm8gPSAwOwogICAgYXNzZXJ0KGZkcGFzc19yZWN2KHN2WzFdLCAoY2hhclsxXSl7MH0sIDEsIGluLCA0LCAmZ290KSA9PSAtMSk7CiAgICBhc3NlcnQoZXJybm8gPT0gRVBST1RPKTsKICAgIGFzc2VydChnb3QgPT0gMCk7CgogICAgY2xvc2VfZmRzKG91dCwgOCk7CiAgICBjbG9zZShzdlswXSk7CiAgICBjbG9zZShzdlsxXSk7Cn0KCnN0YXRpYyB2b2lkIHRlc3Rfc2VxdWVudGlhbF9tZXNzYWdlc19kb19ub3RfbWl4KHZvaWQpCnsKICAgIGludCBzdlsyXTsKICAgIHBhaXIoc3YpOwogICAgaW50IGZpcnN0WzJdLCBzZWNvbmRbM107CiAgICBmaWxsX2ZkcyhmaXJzdCwgMik7CiAgICBmaWxsX2ZkcyhzZWNvbmQsIDMpOwogICAgYXNzZXJ0KGZkcGFzc19zZW5kKHN2WzBdLCAiYSIsIDEsIGZpcnN0LCAyLCAwKSA9PSAwKTsKICAgIGFzc2VydChmZHBhc3Nfc2VuZChzdlswXSwgImIiLCAxLCBzZWNvbmQsIDMsIDApID09IDApOwoKICAgIGludCBpbltGRFBBU1NfTUFYX0ZEU107CiAgICBpbnQgZ290ID0gMDsKICAgIGNoYXIgYiA9IDA7CiAgICBhc3NlcnQoZmRwYXNzX3JlY3Yoc3ZbMV0sICZiLCAxLCBpbiwgRkRQQVNTX01BWF9GRFMsICZnb3QpID09IDEpOwogICAgYXNzZXJ0KGIgPT0gJ2EnICYmIGdvdCA9PSAyKTsKICAgIGNsb3NlX2ZkcyhpbiwgZ290KTsKICAgIGFzc2VydChmZHBhc3NfcmVjdihzdlsxXSwgJmIsIDEsIGluLCBGRFBBU1NfTUFYX0ZEUywgJmdvdCkgPT0gMSk7CiAgICBhc3NlcnQoYiA9PSAnYicgJiYgZ290ID09IDMpOwogICAgY2xvc2VfZmRzKGluLCBnb3QpOwoKICAgIGNsb3NlX2ZkcyhmaXJzdCwgMik7CiAgICBjbG9zZV9mZHMoc2Vjb25kLCAzKTsKICAgIGNsb3NlKHN2WzBdKTsKICAgIGNsb3NlKHN2WzFdKTsKfQoKc3RhdGljIHZvaWQgdGVzdF9zb2NrZXRfdXRpbHNfd3JhcHBlcnNfc3RpbGxfd29yayh2b2lkKQp7CiAgICBpbnQgc3ZbMl07CiAgICBwYWlyKHN2KTsKICAgIGludCBvdXRbNV0sIGluWzVdOwogICAgZmlsbF9mZHMob3V0LCA1KTsKICAgIHN0cnVjdCB7IHVpbnQzMl90IHR5cGUsIHNpemU7IH0gaGRyID0geyA5LCAwIH07CiAgICBhc3NlcnQoc2VuZF9mZHMoc3ZbMF0sICZoZHIsIHNpemVvZihoZHIpLCBvdXQsIDUpID09IDApOwoKICAgIGludCBnb3QgPSAwOwogICAgYXNzZXJ0KHJlY3ZfZmRzKHN2WzFdLCAmaGRyLCBzaXplb2YoaGRyKSwgaW4sIDUsICZnb3QpID09CiAgICAgICAgICAgKGludClzaXplb2YoaGRyKSk7CiAgICBhc3NlcnQoZ290ID09IDUgJiYgaGRyLnR5cGUgPT0gOSk7CgogICAgY2xvc2VfZmRzKGluLCBnb3QpOwogICAgY2xvc2VfZmRzKG91dCwgNSk7CiAgICBjbG9zZShzdlswXSk7CiAgICBjbG9zZShzdlsxXSk7Cn0KCmludCBtYWluKHZvaWQpCnsKICAgIHRlc3Rfcm91bmR0cmlwX2F0X2xpbWl0KCk7CiAgICB0ZXN0X3plcm9fZmRzKCk7CiAgICB0ZXN0X3NlbmRfb3Zlcl9saW1pdF9yZWplY3RlZCgpOwogICAgdGVzdF9yZWN2X292ZXJfbGltaXRfaXNfcHJvdG9jb2xfZXJyb3IoKTsKICAgIHRlc3Rfc2VxdWVudGlhbF9tZXNzYWdlc19kb19ub3RfbWl4KCk7CiAgICB0ZXN0X3NvY2tldF91dGlsc193cmFwcGVyc19zdGlsbF93b3JrKCk7CiAgICByZXR1cm4gMDsKfQo=
+/*
+ * fdpass_test — unit tests for common/fdpass.c, the project's single
+ * SCM_RIGHTS implementation. Covers the cases the old socket_utils
+ * version got wrong: the fd-count limit, truncation/overflow handling,
+ * and argument validation, plus the plain round-trips every caller
+ * relies on.
+ */
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+#include "fdpass.h"
+#include "socket_utils.h"
+
+#include <assert.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <string.h>
+#include <sys/eventfd.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+static void pair(int sv[2])
+{
+    assert(socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, sv) == 0);
+}
+
+static void fill_fds(int *fds, int count)
+{
+    for (int i = 0; i < count; i++) {
+        fds[i] = eventfd(0, EFD_CLOEXEC);
+        assert(fds[i] >= 0);
+    }
+}
+
+static void close_fds(int *fds, int count)
+{
+    for (int i = 0; i < count; i++)
+        close(fds[i]);
+}
+
+static void test_roundtrip_at_limit(void)
+{
+    int sv[2];
+    pair(sv);
+    int out[FDPASS_MAX_FDS], in[FDPASS_MAX_FDS];
+    fill_fds(out, FDPASS_MAX_FDS);
+
+    const char payload[] = "anland";
+    assert(fdpass_send(sv[0], payload, sizeof(payload),
+                       out, FDPASS_MAX_FDS, 0) == 0);
+
+    char buf[16];
+    int got = -1;
+    assert(fdpass_recv(sv[1], buf, sizeof(payload),
+                       in, FDPASS_MAX_FDS, &got) == (int)sizeof(payload));
+    assert(got == FDPASS_MAX_FDS);
+    assert(memcmp(buf, payload, sizeof(payload)) == 0);
+    for (int i = 0; i < got; i++)
+        assert(fcntl(in[i], F_GETFD) >= 0);
+
+    close_fds(in, got);
+    close_fds(out, FDPASS_MAX_FDS);
+    close(sv[0]);
+    close(sv[1]);
+}
+
+static void test_zero_fds(void)
+{
+    int sv[2];
+    pair(sv);
+    const char payload[] = "plain";
+    assert(fdpass_send(sv[0], payload, sizeof(payload), NULL, 0, 0) == 0);
+
+    char buf[16];
+    int got = -1;
+    assert(fdpass_recv(sv[1], buf, sizeof(payload), NULL, 0, &got) ==
+           (int)sizeof(payload));
+    assert(got == 0);
+    close(sv[0]);
+    close(sv[1]);
+}
+
+static void test_send_over_limit_rejected(void)
+{
+    int sv[2];
+    pair(sv);
+    int fds[FDPASS_MAX_FDS + 1];
+    fill_fds(fds, FDPASS_MAX_FDS + 1);
+
+    errno = 0;
+    assert(fdpass_send(sv[0], "x", 1, fds, FDPASS_MAX_FDS + 1, 0) == -1);
+    assert(errno == EINVAL);
+
+    close_fds(fds, FDPASS_MAX_FDS + 1);
+    close(sv[0]);
+    close(sv[1]);
+}
+
+static void test_recv_over_limit_is_protocol_error(void)
+{
+    int sv[2];
+    pair(sv);
+    int out[8];
+    fill_fds(out, 8);
+    assert(fdpass_send(sv[0], "x", 1, out, 8, 0) == 0);
+
+    /* Receiver accepts only 4: the excess must surface as EPROTO with
+     * nothing kept, never as a silent truncation. */
+    int in[4];
+    int got = -1;
+    errno = 0;
+    assert(fdpass_recv(sv[1], (char[1]){0}, 1, in, 4, &got) == -1);
+    assert(errno == EPROTO);
+    assert(got == 0);
+
+    close_fds(out, 8);
+    close(sv[0]);
+    close(sv[1]);
+}
+
+static void test_sequential_messages_do_not_mix(void)
+{
+    int sv[2];
+    pair(sv);
+    int first[2], second[3];
+    fill_fds(first, 2);
+    fill_fds(second, 3);
+    assert(fdpass_send(sv[0], "a", 1, first, 2, 0) == 0);
+    assert(fdpass_send(sv[0], "b", 1, second, 3, 0) == 0);
+
+    int in[FDPASS_MAX_FDS];
+    int got = 0;
+    char b = 0;
+    assert(fdpass_recv(sv[1], &b, 1, in, FDPASS_MAX_FDS, &got) == 1);
+    assert(b == 'a' && got == 2);
+    close_fds(in, got);
+    assert(fdpass_recv(sv[1], &b, 1, in, FDPASS_MAX_FDS, &got) == 1);
+    assert(b == 'b' && got == 3);
+    close_fds(in, got);
+
+    close_fds(first, 2);
+    close_fds(second, 3);
+    close(sv[0]);
+    close(sv[1]);
+}
+
+static void test_socket_utils_wrappers_still_work(void)
+{
+    int sv[2];
+    pair(sv);
+    int out[5], in[5];
+    fill_fds(out, 5);
+    struct { uint32_t type, size; } hdr = { 9, 0 };
+    assert(send_fds(sv[0], &hdr, sizeof(hdr), out, 5) == 0);
+
+    int got = 0;
+    assert(recv_fds(sv[1], &hdr, sizeof(hdr), in, 5, &got) ==
+           (int)sizeof(hdr));
+    assert(got == 5 && hdr.type == 9);
+
+    close_fds(in, got);
+    close_fds(out, 5);
+    close(sv[0]);
+    close(sv[1]);
+}
+
+int main(void)
+{
+    test_roundtrip_at_limit();
+    test_zero_fds();
+    test_send_over_limit_rejected();
+    test_recv_over_limit_is_protocol_error();
+    test_sequential_messages_do_not_mix();
+    test_socket_utils_wrappers_still_work();
+    return 0;
+}
