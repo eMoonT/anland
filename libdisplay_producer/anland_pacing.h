@@ -25,6 +25,16 @@ typedef struct anland_pacing {
     uint64_t submit_to_flip_samples;
     uint64_t flip_to_ack_samples;
     uint64_t refresh_interval_ns;
+    /* Recent-window worsts: two ~300-sample segments (current and
+     * previous); the reported window worst is max(prev, cur), covering
+     * the last 300-600 samples. Appended at the end so existing
+     * embedders' field offsets do not move. */
+    uint64_t submit_to_flip_worst_prev_ns;
+    uint64_t submit_to_flip_worst_cur_ns;
+    uint64_t flip_to_ack_worst_prev_ns;
+    uint64_t flip_to_ack_worst_cur_ns;
+    uint64_t submit_to_flip_seg_count;
+    uint64_t flip_to_ack_seg_count;
 } anland_pacing;
 
 uint64_t anland_pacing_now_ns(void);
