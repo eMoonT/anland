@@ -164,6 +164,21 @@ static void test_socket_utils_wrappers_still_work(void)
     close(sv[1]);
 }
 
+static void test_recv_flags_dontwait(void)
+{
+    int sv[2];
+    pair(sv);
+    char b;
+    int got = -1;
+    errno = 0;
+    assert(fdpass_recv_flags(sv[1], &b, 1, NULL, 0, &got,
+                             MSG_DONTWAIT) == -1);
+    assert(errno == EAGAIN);
+    assert(got == 0);
+    close(sv[0]);
+    close(sv[1]);
+}
+
 int main(void)
 {
     test_roundtrip_at_limit();
@@ -172,5 +187,6 @@ int main(void)
     test_recv_over_limit_is_protocol_error();
     test_sequential_messages_do_not_mix();
     test_socket_utils_wrappers_still_work();
+    test_recv_flags_dontwait();
     return 0;
 }
