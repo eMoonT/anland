@@ -59,7 +59,7 @@ case_env() {
     unset MESA_LOADER_DRIVER_OVERRIDE GALLIUM_DRIVER TURNIP_KMD FD_FORCE_KGSL
     unset PANVK_KBASE_DEVICE PAN_KMOD_RESTRICT_TO_BACKENDS PANVK_KBASE_WSI_NATIVE
     unset PANVK_KBASE_DRI3 VK_ICD_FILENAMES LIBGL_ALWAYS_SOFTWARE
-    unset ANLAND_DRM_DEVICE XWAYLAND_GBM_DEVICE KWIN_RENDER_NODES
+    unset ANLAND_DRM_DEVICE XWAYLAND_GBM_DEVICE KWIN_RENDER_NODES ANLAND_GPU_HAS_GBM
     unset WLR_RENDERER_ALLOW_SOFTWARE
     export ANLAND_GPU_QUIET=1
 }
@@ -245,6 +245,53 @@ case $report in
 *'zink -> panvk'*) ok 'report documents the zink/panvk stack' ;;
 *) fail 'report documents the zink/panvk stack' ;;
 esac
+
+# --- 8. GBM capability flag (P3-2): default tracks the render node -------
+root=$(new_root gbm-default)
+mkdir -p "$root/dev" "$root/dev/dri" "$root/sys/class/drm/renderD128/device"
+: >"$root/dev/kgsl-3d0"
+: >"$root/dev/dri/renderD128"
+printf 'DRIVER=msm\n' >"$root/sys/class/drm/renderD128/device/uevent"
+out=$(
+    case_env
+    export ANLAND_GPU_ROOT=$root
+    # shellcheck source=/dev/null
+    . "$PROFILE_SH"
+    anland_gpu_apply >/dev/null
+    printf '%s\n' "${ANLAND_GPU_HAS_GBM:-unset}" "${XWAYLAND_GBM_DEVICE:-unset}"
+)
+assert_eq 'gbm default: flag follows render node' 1 "$(sed -n 1p <<<"$out")"
+assert_eq 'gbm default: XWAYLAND_GBM_DEVICE set' /dev/dri/renderD128 "$(sed -n 2p <<<"$out")"
+
+# --- 9. GBM override 0: flag off, GBM device suppressed, DRM node kept ---
+out=$(
+    case_env
+    export ANLAND_GPU_ROOT=$root ANLAND_GPU_HAS_GBM=0
+    # shellcheck source=/dev/null
+    . "$PROFILE_SH"
+    anland_gpu_apply >/dev/null
+    printf '%s\n' "${ANLAND_GPU_HAS_GBM:-unset}" "${XWAYLAND_GBM_DEVICE:-unset}" "${ANLAND_DRM_DEVICE:-unset}"
+)
+assert_eq 'gbm override 0: flag' 0 "$(sed -n 1p <<<"$out")"
+assert_eq 'gbm override 0: XWAYLAND_GBM_DEVICE suppressed' unset "$(sed -n 2p <<<"$out")"
+assert_eq 'gbm override 0: ANLAND_DRM_DEVICE kept' /dev/dri/renderD128 "$(sed -n 3p <<<"$out")"
+
+# --- 10. GBM override 1 on kbase: flag on, no device invented ------------
+root=$(new_root gbm-forced)
+mkdir -p "$root/dev" "$root/usr/share/vulkan/icd.d"
+: >"$root/dev/mali0"
+: >"$root/usr/share/vulkan/icd.d/panfrost_kbase_icd.aarch64.json"
+out=$(
+    case_env
+    export ANLAND_GPU_ROOT=$root ANLAND_GPU_HAS_GBM=1
+    # shellcheck source=/dev/null
+    . "$PROFILE_SH"
+    anland_gpu_apply >/dev/null
+    printf '%s\n' "${ANLAND_GPU_PROFILE:-}" "${ANLAND_GPU_HAS_GBM:-unset}" "${XWAYLAND_GBM_DEVICE:-unset}"
+)
+assert_eq 'gbm override 1: profile still mali-kbase' mali-kbase "$(sed -n 1p <<<"$out")"
+assert_eq 'gbm override 1: flag' 1 "$(sed -n 2p <<<"$out")"
+assert_eq 'gbm override 1: no GBM device invented' unset "$(sed -n 3p <<<"$out")"
 
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [[ $FAIL -eq 0 ]]
