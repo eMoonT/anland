@@ -1,1 +1,471 @@
-IyEvdXNyL2Jpbi9lbnYgYmFzaAojCiMgYnVpbGQuc2gg4oCUIGJ1aWxkIHRoZSBQYW5WSyBrYmFzZSBNZXNhIChNZWRpYVRlayBEaW1lbnNpdHkgLyBBcm0gTWFsaSkgZm9yCiMgYW5sYW5kLCB3aXRoIHBsYWluIE1lc29uIGFuZCBuYXRpdmUgQXJjaC9EZWJpYW4gcGFja2FnaW5nLgojCiMgSXQgZG9lcyBub3QgY2FsbCBhbnkgZm9yay1zcGVjaWZpYyBoZWxwZXIgc2NyaXB0IGFuZCBkb2VzIG5vdCBkZXBlbmQgb24KIyBkcGtnLWRlYiBiZWluZyBwcmVzZW50IG9uIGFuIEFyY2ggc3lzdGVtOiB0aGUgc2FtZSBNZXNvbiBidWlsZCBmZWVkcwojIGBtZXNvbiBpbnN0YWxsYCwgYSBgLnBrZy50YXIuenN0YCAocGFjbWFuKSBvciBhIGAuZGViYC4KIwojIFVzYWdlOgojICAgLi9idWlsZC5zaCAtLWNoZWNrICAgICAgICAgICAgICAgICAgdmVyaWZ5IHRvb2xzLCBubyBidWlsZAojICAgLi9idWlsZC5zaCAtLWJ1aWxkICAgICAgICAgICAgICAgICAgY29uZmlndXJlICsgY29tcGlsZQojICAgLi9idWlsZC5zaCAtLWluc3RhbGwgICAgICAgICAgICAgICAgYnVpbGQsIHRoZW4gYG1lc29uIGluc3RhbGxgIChyb290KQojICAgLi9idWlsZC5zaCAtLXBhY2thZ2UgYXV0b3xhcmNofGRlYiAgYnVpbGQsIHRoZW4gcHJvZHVjZSBhIG5hdGl2ZSBwYWNrYWdlCiMgICAuL2J1aWxkLnNoIC0tY2xlYW4gICAgICAgICAgICAgICAgICByZW1vdmUgdGhlIGJ1aWxkIHRyZWUKIyAgIC4vYnVpbGQuc2ggLS1kcnktcnVuICAgICAgICAgICAgICAgIHByaW50IHRoZSBNZXNvbiBjb21tYW5kIG9ubHkKIwojIFNvdXJjZXM6CiMgICAtLXJlcG8gYWxoa3hzaiB8IGZ1bm55bWR6eiB8IDxnaXQtdXJsPiAgIGRlZmF1bHQ6IGFsaGt4c2oKIyAgIC0tcmVmIFJFRiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkZWZhdWx0OiBwaW5uZWQgY29tbWl0IChiZWxvdykKIyAgIC0td2l0aC1sbHZtIHwgLS1uby1sbHZtIHwgLS1sbHZtPWF1dG8gICBMTFZNL0NMQyBzdHJhdGVneSAoZGVmYXVsdDogYXV0bykKIwojIE5vdGVzOgojICAgKiBBbGhreHNqL21lc2Egc2hpcHMgdGhlIFBhblZLIGtiYXNlIGJhY2tlbmQgKndpdGgqIGRtYS1idWYvV1NJIHN1cHBvcnQsCiMgICAgIHdoaWNoIGFubGFuZCdzIHplcm8tY29weSBwYXRoIG5lZWRzLiBmdW5ueW1kenovbWVzYSBidWlsZHMgd2l0aCB0aGUgc2FtZQojICAgICBNZXNvbiBvcHRpb25zIGJ1dCBpdHMga2Jhc2UgYmFja2VuZCBkb2N1bWVudHMgZG1hLWJ1ZiBpbXBvcnQgYW5kIFdTSSBhcwojICAgICBmdXR1cmUgd29yaywgc28gaXQgaXMgb25seSB1c2VmdWwgZm9yIGJyaW5nLXVwLgojICAgKiBUaGUgYnVpbGQgZW5hYmxlcyBHYWxsaXVtIChwYW5mcm9zdCArIHppbmspLCBFR0wgYW5kIEdMRVMyIGFzIHdlbGwgYXMKIyAgICAgUGFuVkssIGJlY2F1c2UgYW5sYW5kIHJlYWNoZXMgR0wgdGhyb3VnaCBaaW5rIG9uIHRvcCBvZiBQYW5WSy4Kc2V0IC1ldW8gcGlwZWZhaWwKCkhFUkU9JChjZCAtLSAiJChkaXJuYW1lIC0tICIke0JBU0hfU09VUkNFWzBdfSIpIiAmJiBwd2QpClNSQz0ke01FU0FfS0JBU0VfU1JDOi0kSEVSRS8uLi9tZXNhLWtiYXNlLXNyY30KSk9CUz0ke0pPQlM6LSQobnByb2MgMj4vZGV2L251bGwgfHwgZWNobyA0KX0KUFJFRklYPSR7TUVTQV9LQkFTRV9QUkVGSVg6LS91c3J9CiMgUGlubmVkIG9uIHB1cnBvc2U6IHRoZSBrYmFzZSBiYWNrZW5kIG1vdmVzIGZhc3QgYW5kIGEgZmxvYXRpbmcgYnJhbmNoCiMgbWFrZXMgb24tZGV2aWNlIHJlc3VsdHMgaXJyZXByb2R1Y2libGUuIFRoaXMgaXMgQWxoa3hzai9tZXNhIG1haW4gYXMgb2YKIyAyMDI2LTEyLTA1OyB0byB1cGdyYWRlLCB2ZXJpZnkgdGhlIG5ldyBjb21taXQgb24gYSBkZXZpY2UsIHRoZW4gY2hhbmdlCiMgdGhpcyBvbmUgbGluZS4gVGhlIGJ1aWx0IHBhY2thZ2UgcmVjb3JkcyB0aGUgZXhhY3QgY29tbWl0IChzZWUKIyBzdGFtcF9yZXZpc2lvbikuClJFRj05NDM4MTA3MjE5NjQ4MzgyODY1NWFlOTRhNjM0YzMyOGEwMmRhMmRjClJFUE9fTkFNRT1hbGhreHNqCk1PREU9YnVpbGQKUEtHX0ZPUk1BVD1hdXRvCkRSWV9SVU49MApFWFRSQV9NRVNPTj0oKQpXSVRIX1gxMT0xCiMgYXV0byA9IHVzZSBMTFZNIHdoZW4gTExWTVNQSVJWTGliIGlzIHByZXNlbnQsIG90aGVyd2lzZSBmYWxsIGJhY2sgdG8gdGhlCiMgc3lzdGVtIG1lc2FfY2xjLiBwYW5mcm9zdC9wYW52ayByZXF1aXJlIENMQywgYW5kIENMQyByZXF1aXJlcyBMTFZNLgpXSVRIX0xMVk09YXV0bwoKUkVQT19BTEhLWFNKPWh0dHBzOi8vZ2l0aHViLmNvbS9BbGhreHNqL21lc2EKUkVQT19GVU5OWU1EWlo9aHR0cHM6Ly9naXRodWIuY29tL2Z1bm55bWR6ei9tZXNhCgpsb2coKSB7IHByaW50ZiAnbWVzYS1rYmFzZTogJXNcbicgIiQqIiA+JjI7IH0KZGllKCkgewogICAgcHJpbnRmICdtZXNhLWtiYXNlOiAlc1xuJyAiJCoiID4mMgogICAgZXhpdCAxCn0KCnVzYWdlKCkgewogICAgc2VkIC1uICcyLDMycCcgIiQwIgp9Cgp3aGlsZSBbWyAkIyAtZ3QgMCBdXTsgZG8KICAgIGNhc2UgJDEgaW4KICAgIC0tY2hlY2spIE1PREU9Y2hlY2sgOzsKICAgIC0tYnVpbGQpIE1PREU9YnVpbGQgOzsKICAgIC0taW5zdGFsbCkgTU9ERT1pbnN0YWxsIDs7CiAgICAtLWNsZWFuKSBNT0RFPWNsZWFuIDs7CiAgICAtLWRyeS1ydW4pIERSWV9SVU49MSA7OwogICAgLS1wYWNrYWdlKSBQS0dfRk9STUFUPSR7Mjo/LS1wYWNrYWdlIG5lZWRzIGF1dG98YXJjaHxkZWJ9OyBNT0RFPXBhY2thZ2U7IHNoaWZ0IDs7CiAgICAtLXBhY2thZ2U9KikgUEtHX0ZPUk1BVD0kezEjKj19OyBNT0RFPXBhY2thZ2UgOzsKICAgIC0tcmVwbykgUkVQT19OQU1FPSR7Mjo/LS1yZXBvIG5lZWRzIGEgdmFsdWV9OyBzaGlmdCA7OwogICAgLS1yZXBvPSopIFJFUE9fTkFNRT0kezEjKj19IDs7CiAgICAtLXJlZikgUkVGPSR7Mjo/LS1yZWYgbmVlZHMgYSB2YWx1ZX07IHNoaWZ0IDs7CiAgICAtLXJlZj0qKSBSRUY9JHsxIyo9fSA7OwogICAgLS1wcmVmaXgpIFBSRUZJWD0kezI6Py0tcHJlZml4IG5lZWRzIGEgdmFsdWV9OyBzaGlmdCA7OwogICAgLS1wcmVmaXg9KikgUFJFRklYPSR7MSMqPX0gOzsKICAgIC0tam9icyB8IC1qKSBKT0JTPSR7Mjo/LS1qb2JzIG5lZWRzIGEgdmFsdWV9OyBzaGlmdCA7OwogICAgLS1tZXNvbi1hcmcpIEVYVFJBX01FU09OKz0oIiR7Mjo/LS1tZXNvbi1hcmcgbmVlZHMgYSB2YWx1ZX0iKTsgc2hpZnQgOzsKICAgIC0tbWVzb24tYXJnPSopIEVYVFJBX01FU09OKz0oIiR7MSMqPX0iKSA7OwogICAgLS1uby14MTEpIFdJVEhfWDExPTAgOzsKICAgIC0td2l0aC1sbHZtKSBXSVRIX0xMVk09MSA7OwogICAgLS1uby1sbHZtKSBXSVRIX0xMVk09MCA7OwogICAgLS1sbHZtPSopIFdJVEhfTExWTT0kezEjKj19IDs7CiAgICAtLWhlbHAgfCAtaCkKICAgICAgICB1c2FnZQogICAgICAgIGV4aXQgMAogICAgICAgIDs7CiAgICAqKQogICAgICAgIGRpZSAidW5rbm93biBhcmd1bWVudDogJDEiCiAgICAgICAgOzsKICAgIGVzYWMKICAgIHNoaWZ0CmRvbmUKCmNhc2UgJFJFUE9fTkFNRSBpbgphbGhreHNqKSBSRVBPPSRSRVBPX0FMSEtYU0ogOzsKZnVubnltZHp6KSBSRVBPPSRSRVBPX0ZVTk5ZTURaWiA7OwpodHRwKikgUkVQTz0kUkVQT19OQU1FIDs7CiopIGRpZSAidW5rbm93biAtLXJlcG8gJyRSRVBPX05BTUUnIChhbGhreHNqIHwgZnVubnltZHp6IHwgZ2l0IFVSTCkiIDs7CmVzYWMKCltbICRQS0dfRk9STUFUID09IGF1dG8gfHwgJFBLR19GT1JNQVQgPT0gYXJjaCB8fCAkUEtHX0ZPUk1BVCA9PSBkZWIgXV0gfHwKICAgIGRpZSAiLS1wYWNrYWdlIGV4cGVjdHMgYXV0bywgYXJjaCBvciBkZWIiCgojIEFyY2ggdXNlcyAvdXNyL2xpYjsgRGViaWFuIG11bHRpYXJjaCB1c2VzIC91c3IvbGliLzx0cmlwbGV0Pi4KbGliZGlyPWxpYgpmb3IgZCBpbiAvdXNyL2xpYi8qLWxpbnV4LWdudTsgZG8KICAgIGlmIFtbIC1kICRkIF1dOyB0aGVuCiAgICAgICAgbGliZGlyPWxpYi8ke2QjIyovfQogICAgICAgIGJyZWFrCiAgICBmaQpkb25lCgpob3N0X2FyY2g9JCh1bmFtZSAtbSkKY2FzZSAkaG9zdF9hcmNoIGluCmFhcmNoNjQgfCBhcm02NCkgcGtnX2FyY2g9YWFyY2g2NCBkZWJfYXJjaD1hcm02NCA7Owp4ODZfNjQpIHBrZ19hcmNoPXg4Nl82NCBkZWJfYXJjaD1hbWQ2NCA7OwoqKSBwa2dfYXJjaD0kaG9zdF9hcmNoIGRlYl9hcmNoPSRob3N0X2FyY2ggOzsKZXNhYwoKY2hlY2tfZGVwcygpIHsKICAgIGxvY2FsIG1pc3Npbmc9MCB0CiAgICBmb3IgdCBpbiBnaXQgbWVzb24gbmluamEgcHl0aG9uMyBwa2ctY29uZmlnOyBkbwogICAgICAgIGNvbW1hbmQgLXYgIiR0IiA+L2Rldi9udWxsIDI+JjEgfHwgewogICAgICAgICAgICBwcmludGYgJ21pc3Npbmc6ICVzXG4nICIkdCIgPiYyCiAgICAgICAgICAgIG1pc3Npbmc9MQogICAgICAgIH0KICAgIGRvbmUKICAgIHB5dGhvbjMgLWMgJ2ltcG9ydCBtYWtvLCB5YW1sJyAyPi9kZXYvbnVsbCB8fCB7CiAgICAgICAgcHJpbnRmICdtaXNzaW5nOiBweXRob24gbW9kdWxlcyBtYWtvIGFuZCB5YW1sIChweXRob24tbWFrbyAvIHB5dGhvbi15YW1sKVxuJyA+JjIKICAgICAgICBtaXNzaW5nPTEKICAgIH0KICAgIFtbIC1lIC9kZXYvbWFsaTAgXV0gfHwgbG9nICd3YXJuaW5nOiAvZGV2L21hbGkwIGFic2VudDsgdGhlIGJ1aWxkIGl0c2VsZiBzdGlsbCB3b3JrcycKICAgIFtbICRtaXNzaW5nID09IDAgXV0gfHwgZGllICdpbnN0YWxsIHRoZSBtaXNzaW5nIGJ1aWxkIGRlcGVuZGVuY2llcyBmaXJzdCcKICAgIGxvZyAidG9vbHMgb2sgKGxpYmRpcj0kbGliZGlyLCBhcmNoPSRwa2dfYXJjaCwgam9icz0kSk9CUykiCn0KCmZldGNoX3NvdXJjZSgpIHsKICAgIGlmIFtbICEgLWQgJFNSQy8uZ2l0IF1dOyB0aGVuCiAgICAgICAgaWYgW1sgJFJFRiA9fiBeWzAtOWEtZl17NDB9JCBdXTsgdGhlbgogICAgICAgICAgICAjIC0tYnJhbmNoIGNhbm5vdCBuYW1lIGEgYmFyZSBjb21taXQ6IGNsb25lIHNoYWxsb3csIHRoZW4KICAgICAgICAgICAgIyBmZXRjaCBhbmQgY2hlY2sgb3V0IHRoZSBwaW5uZWQgY29tbWl0LgogICAgICAgICAgICBsb2cgImNsb25pbmcgJFJFUE8gaW50byAkU1JDIChwaW5uZWQgY29tbWl0ICRSRUYpIgogICAgICAgICAgICBnaXQgY2xvbmUgLS1kZXB0aCAxICIkUkVQTyIgIiRTUkMiIHx8CiAgICAgICAgICAgICAgICBkaWUgJ2Nsb25lIGZhaWxlZDsgY2hlY2sgLS1yZXBvLy0tcmVmJwogICAgICAgICAgICBnaXQgLUMgIiRTUkMiIGZldGNoIC0tZGVwdGggMSBvcmlnaW4gIiRSRUYiIHx8CiAgICAgICAgICAgICAgICBkaWUgJ2ZldGNoIG9mIHRoZSBwaW5uZWQgY29tbWl0IGZhaWxlZCcKICAgICAgICAgICAgZ2l0IC1DICIkU1JDIiBjaGVja291dCAtcSBGRVRDSF9IRUFEIHx8CiAgICAgICAgICAgICAgICBkaWUgJ2NoZWNrb3V0IG9mIHRoZSBwaW5uZWQgY29tbWl0IGZhaWxlZCcKICAgICAgICBlbHNlCiAgICAgICAgICAgIGxvZyAiY2xvbmluZyAkUkVQTyAoJFJFRikgaW50byAkU1JDIgogICAgICAgICAgICBnaXQgY2xvbmUgLS1kZXB0aCAxIC0tYnJhbmNoICIkUkVGIiAiJFJFUE8iICIkU1JDIiB8fAogICAgICAgICAgICAgICAgZGllICdjbG9uZSBmYWlsZWQ7IGNoZWNrIC0tcmVwby8tLXJlZicKICAgICAgICBmaQogICAgZWxzZQogICAgICAgIGxvY2FsIGN1cnJlbnQKICAgICAgICBjdXJyZW50PSQoZ2l0IC1DICIkU1JDIiByZW1vdGUgZ2V0LXVybCBvcmlnaW4gMj4vZGV2L251bGwgfHwgdHJ1ZSkKICAgICAgICBpZiBbWyAkY3VycmVudCAhPSAiJFJFUE8iIF1dOyB0aGVuCiAgICAgICAgICAgIGxvZyAic3dpdGNoaW5nIG9yaWdpbjogJGN1cnJlbnQgLT4gJFJFUE8iCiAgICAgICAgICAgIGdpdCAtQyAiJFNSQyIgcmVtb3RlIHNldC11cmwgb3JpZ2luICIkUkVQTyIKICAgICAgICBmaQogICAgICAgIGxvZyAidXBkYXRpbmcgJFNSQyB0byAkUkVGIgogICAgICAgIGdpdCAtQyAiJFNSQyIgZmV0Y2ggLS1kZXB0aCAxIG9yaWdpbiAiJFJFRiIgfHwgZGllICdmZXRjaCBmYWlsZWQnCiAgICAgICAgZ2l0IC1DICIkU1JDIiBjaGVja291dCAtcSBGRVRDSF9IRUFEIHx8IGRpZSAnY2hlY2tvdXQgZmFpbGVkJwogICAgZmkKICAgIFtbIC1mICRTUkMvbWVzb24uYnVpbGQgXV0gfHwgZGllICJub3QgYSBNZXNhIHRyZWU6ICRTUkMiCn0KCmJ1aWxkX2RpcigpIHsKICAgIGxvY2FsIHRhZz0ke1JFUE9fTkFNRS8vXC8vLX0KICAgIHByaW50ZiAnJXMvYnVpbGQtJXNcbicgIiRTUkMiICIkdGFnIgp9CgojIExMVk1TUElSVkxpYiBzaGlwcyBpbiBzcGlydi1sbHZtLXRyYW5zbGF0b3IsIG5vdCBpbiBsbHZtIGl0c2VsZi4KbGx2bV9zcGlydl9hdmFpbGFibGUoKSB7CiAgICBwa2ctY29uZmlnIC0tZXhpc3RzIExMVk1TUElSVkxpYiAyPi9kZXYvbnVsbCAmJiByZXR1cm4gMAogICAgbG9jYWwgZgogICAgZm9yIGYgaW4gL3Vzci9saWIvY21ha2UvTExWTVNQSVJWTGliL0xMVk1TUElSVkxpYkNvbmZpZy5jbWFrZSBcCiAgICAgICAgL3Vzci9saWI2NC9jbWFrZS9MTFZNU1BJUlZMaWIvTExWTVNQSVJWTGliQ29uZmlnLmNtYWtlIFwKICAgICAgICAvdXNyL2xpYi8qL2NtYWtlL0xMVk1TUElSVkxpYi9MTFZNU1BJUlZMaWJDb25maWcuY21ha2U7IGRvCiAgICAgICAgW1sgLWYgJGYgXV0gJiYgcmV0dXJuIDAKICAgIGRvbmUKICAgIHJldHVybiAxCn0KCiMgcGFuZnJvc3QgKEdhbGxpdW0pIGFuZCBwYW52ayBzZXQgd2l0aF9kcml2ZXJfdXNpbmdfY2wsIHdoaWNoIGZvcmNlcyBDTEMsIGFuZAojIENMQyByZXF1aXJlcyBMTFZNLiBFaXRoZXIgcHJvdmlkZSBMTFZNU1BJUlZMaWIgb3IgbGV0IE1lc2EgdXNlIGEgc3lzdGVtCiMgbWVzYV9jbGMgKEFyY2gncyBtZXNhIHBhY2thZ2Ugc2hpcHMgbWVzYV9jbGMgKyB2dG5fYmluZGdlbjIpLgpwcmVwYXJlX2xsdm0oKSB7CiAgICBsb2NhbCBzb2Z0PSR7MTotMH0KICAgIGlmIFtbICRXSVRIX0xMVk0gPT0gYXV0byBdXTsgdGhlbgogICAgICAgIGlmIGxsdm1fc3BpcnZfYXZhaWxhYmxlOyB0aGVuCiAgICAgICAgICAgIFdJVEhfTExWTT0xCiAgICAgICAgZWxzZQogICAgICAgICAgICBXSVRIX0xMVk09MAogICAgICAgIGZpCiAgICBmaQogICAgaWYgW1sgJFdJVEhfTExWTSA9PSAxIF1dOyB0aGVuCiAgICAgICAgaWYgbGx2bV9zcGlydl9hdmFpbGFibGU7IHRoZW4KICAgICAgICAgICAgbG9nICdMTFZNOiBlbmFibGVkIChMTFZNU1BJUlZMaWIgZm91bmQpJwogICAgICAgICAgICByZXR1cm4gMAogICAgICAgIGZpCiAgICAgICAgaWYgW1sgJHNvZnQgPT0gMSBdXTsgdGhlbgogICAgICAgICAgICBsb2cgJ3dhcm5pbmc6IC0td2l0aC1sbHZtIGJ1dCBMTFZNU1BJUlZMaWIgaXMgbWlzc2luZycKICAgICAgICAgICAgcmV0dXJuIDAKICAgICAgICBmaQogICAgICAgIGRpZSAnLS13aXRoLWxsdm0gbmVlZHMgTExWTVNQSVJWTGliOgogIEFyY2g6ICAgc3VkbyBwYWNtYW4gLVMgbGx2bSBjbGFuZyBzcGlydi1sbHZtLXRyYW5zbGF0b3IKICBEZWJpYW46IHN1ZG8gYXB0IGluc3RhbGwgbGx2bSBjbGFuZyBsaWJsbHZtc3BpcnZsaWItZGV2JwogICAgZmkKICAgIGlmIGNvbW1hbmQgLXYgbWVzYV9jbGMgPi9kZXYvbnVsbCAyPiYxICYmIGNvbW1hbmQgLXYgdnRuX2JpbmRnZW4yID4vZGV2L251bGwgMj4mMTsgdGhlbgogICAgICAgIGxvZyAnTExWTTogZGlzYWJsZWQsIHVzaW5nIHRoZSBzeXN0ZW0gbWVzYV9jbGMnCiAgICAgICAgcmV0dXJuIDAKICAgIGZpCiAgICBpZiBbWyAkc29mdCA9PSAxIF1dOyB0aGVuCiAgICAgICAgbG9nICd3YXJuaW5nOiBubyBMTFZNU1BJUlZMaWIgYW5kIG5vIHN5c3RlbSBtZXNhX2NsYzsgYSByZWFsIGJ1aWxkIHdpbGwgc3RvcCBoZXJlJwogICAgICAgIHJldHVybiAwCiAgICBmaQogICAgZGllICdwYW5mcm9zdC9wYW52ayByZXF1aXJlIENMQywgd2hpY2ggbmVlZHMgTExWTS4KICBBcmNoOiAgIHN1ZG8gcGFjbWFuIC1TIGxsdm0gY2xhbmcgc3BpcnYtbGx2bS10cmFuc2xhdG9yICAgKHRoZW4gcmVydW4sIG9yIC0td2l0aC1sbHZtKQogIERlYmlhbjogc3VkbyBhcHQgaW5zdGFsbCBsbHZtIGNsYW5nIGxpYmxsdm1zcGlydmxpYi1kZXYKICBBbHRlcm5hdGl2ZTogaW5zdGFsbCB0aGUgZGlzdHJvIG1lc2EgcGFja2FnZSBmb3IgbWVzYV9jbGMgKyB2dG5fYmluZGdlbjIgYW5kIHJlcnVuIHdpdGggLS1uby1sbHZtJwp9CgptZXNvbl9hcmdzKCkgewogICAgIyBgcGxhdGZvcm1zYCBzZWxlY3RzIFdTSSBwbGF0Zm9ybXMgb25seSAoYXV0b3x4MTF8d2F5bGFuZHxoYWlrdXxhbmRyb2lkfAogICAgIyB3aW5kb3dzfG1hY29zKS4gRUdMJ3Mgc3VyZmFjZWxlc3MgcGxhdGZvcm0gaXMgYWx3YXlzIGJ1aWx0IGFuZCBzZWxlY3RlZAogICAgIyB0aHJvdWdoIEVHTF9QTEFURk9STV9TVVJGQUNFTEVTU19NRVNBLCBzbyBpdCBtdXN0IG5vdCBiZSBsaXN0ZWQgaGVyZS4KICAgIGxvY2FsIHBsYXRmb3Jtcz13YXlsYW5kCiAgICBbWyAkV0lUSF9YMTEgPT0gMSBdXSAmJiBwbGF0Zm9ybXM9eDExLHdheWxhbmQKICAgIHByaW50ZiAnJXNcbicgXAogICAgICAgICItRHByZWZpeD0kUFJFRklYIiBcCiAgICAgICAgIi1EbGliZGlyPSRsaWJkaXIiIFwKICAgICAgICAiLURwbGF0Zm9ybXM9JHBsYXRmb3JtcyIgXAogICAgICAgICItRHZ1bGthbi1kcml2ZXJzPXBhbmZyb3N0IiBcCiAgICAgICAgIi1EcGFuZnJvc3Qta21kcz1rYmFzZSxwYW50aG9yIiBcCiAgICAgICAgIi1EZ2FsbGl1bS1kcml2ZXJzPXBhbmZyb3N0LHppbmsiIFwKICAgICAgICAiLURvcGVuZ2w9dHJ1ZSIgXAogICAgICAgICItRGdsZXMxPWRpc2FibGVkIiBcCiAgICAgICAgIi1EZ2xlczI9ZW5hYmxlZCIgXAogICAgICAgICItRGVnbD1lbmFibGVkIiBcCiAgICAgICAgIi1EZ2x4PWRpc2FibGVkIiBcCiAgICAgICAgIi1EYnVpbGR0eXBlPWRlYnVnb3B0aW1pemVkIiBcCiAgICAgICAgIi1EZGVidWc9ZmFsc2UiIFwKICAgICAgICAiLURvcHRpbWl6YXRpb249MyIgXAogICAgICAgICItRGJfbmRlYnVnPXRydWUiIFwKICAgICAgICAiLURidWlsZC10ZXN0cz1mYWxzZSIgXAogICAgICAgICItRHBhbmZyb3N0LWRpc2Fzc2VtYmxlPXRydWUiCiAgICBpZiBbWyAkV0lUSF9MTFZNID09IDEgXV07IHRoZW4KICAgICAgICBwcmludGYgJyVzXG4nICItRGxsdm09ZW5hYmxlZCIKICAgIGVsc2UKICAgICAgICBwcmludGYgJyVzXG4nICItRGxsdm09ZGlzYWJsZWQiICItRG1lc2EtY2xjPXN5c3RlbSIKICAgIGZpCiAgICBpZiBbWyAkeyNFWFRSQV9NRVNPTltAXX0gLWd0IDAgXV07IHRoZW4KICAgICAgICBwcmludGYgJyVzXG4nICIke0VYVFJBX01FU09OW0BdfSIKICAgIGZpCn0KCmRvX2J1aWxkKCkgewogICAgbG9jYWwgYmRpcgogICAgYmRpcj0kKGJ1aWxkX2RpcikKICAgIG1hcGZpbGUgLXQgYXJncyA8IDwobWVzb25fYXJncykKICAgIGlmIFtbICREUllfUlVOID09IDEgXV07IHRoZW4KICAgICAgICBwcmludGYgJ21lc29uIHNldHVwICVzIFxcXG4nICIkYmRpciIKICAgICAgICBsb2NhbCBhCiAgICAgICAgZm9yIGEgaW4gIiR7YXJnc1tAXX0iOyBkbwogICAgICAgICAgICBwcmludGYgJyAgJXMgXFxcbicgIiRhIgogICAgICAgIGRvbmUKICAgICAgICBwcmludGYgJ1xubmluamEgLUMgJXMgLWogJXNcbicgIiRiZGlyIiAiJEpPQlMiCiAgICAgICAgcmV0dXJuIDAKICAgIGZpCiAgICBpZiBbWyAtZiAkYmRpci9idWlsZC5uaW5qYSBdXTsgdGhlbgogICAgICAgIG1lc29uIHNldHVwIC0tcmVjb25maWd1cmUgIiRiZGlyIiAiJFNSQyIgIiR7YXJnc1tAXX0iIHx8CiAgICAgICAgICAgIGRpZSAnbWVzb24gcmVjb25maWd1cmUgZmFpbGVkJwogICAgZWxzZQogICAgICAgIGlmIFtbIC1kICRiZGlyIF1dOyB0aGVuCiAgICAgICAgICAgIGxvZyAicmVtb3Zpbmcgc3RhbGUgYnVpbGQgZGlyZWN0b3J5OiAkYmRpciIKICAgICAgICAgICAgcm0gLXJmIC0tICIkYmRpciIKICAgICAgICBmaQogICAgICAgIG1lc29uIHNldHVwICIkYmRpciIgIiRTUkMiICIke2FyZ3NbQF19IiB8fCBkaWUgJ21lc29uIHNldHVwIGZhaWxlZCcKICAgIGZpCiAgICBuaW5qYSAtQyAiJGJkaXIiIC1qICIkSk9CUyIgfHwgZGllICduaW5qYSBidWlsZCBmYWlsZWQnCiAgICBsb2cgImJ1aWxkIGZpbmlzaGVkOiAkYmRpciIKfQoKbWVzYV92ZXJzaW9uKCkgewogICAgbG9jYWwgdgogICAgdj0kKHRyIC1kICdbOnNwYWNlOl0nIDwiJFNSQy9WRVJTSU9OIiAyPi9kZXYvbnVsbCB8fCB0cnVlKQogICAgcHJpbnRmICclcycgIiR7djotMjYuMy4wLWRldmVsfSIKfQoKIyBSZW5hbWUgdGhlIFBhblZLIGRyaXZlciBhbmQgaXRzIElDRCBzbyBhIGRpc3Ryby1pbnN0YWxsZWQgbWVzYSBrZWVwcyBpdHMgb3duCiMgbGlidnVsa2FuX3BhbmZyb3N0LnNvIC8gcGFuZnJvc3RfaWNkLmpzb24uIGFubGFuZCB0aGVuIHNlbGVjdHMgb3VycyBieSB0aGUKIyBwYW5mcm9zdF9rYmFzZV9pY2QgbmFtZSAoZ3B1LXByb2ZpbGUuc2ggbG9va3MgZm9yIGV4YWN0bHkgdGhhdCkuCnJlbmFtZV9rYmFzZV9hcnRpZmFjdHMoKSB7CiAgICBsb2NhbCByb290PSQxIHNvIGljZAogICAgc289JHJvb3QkUFJFRklYLyRsaWJkaXIvbGlidnVsa2FuX3BhbmZyb3N0LnNvCiAgICBpZiBbWyAtZiAkc28gXV07IHRoZW4KICAgICAgICBtdiAtLSAiJHNvIiAiJHtzbyUvKn0vbGlidnVsa2FuX3BhbmZyb3N0X2tiYXNlLnNvIgogICAgZmkKICAgIGljZD0kcm9vdCRQUkVGSVgvc2hhcmUvdnVsa2FuL2ljZC5kL3BhbmZyb3N0X2ljZC4kcGtnX2FyY2guanNvbgogICAgW1sgLWYgJGljZCBdXSB8fCBpY2Q9JHJvb3QkUFJFRklYL3NoYXJlL3Z1bGthbi9pY2QuZC9wYW5mcm9zdF9pY2QuanNvbgogICAgaWYgW1sgLWYgJGljZCBdXTsgdGhlbgogICAgICAgIHNlZCAtaSAncyNsaWJ2dWxrYW5fcGFuZnJvc3RcLnNvI2xpYnZ1bGthbl9wYW5mcm9zdF9rYmFzZS5zbyMnICIkaWNkIgogICAgICAgIG12IC0tICIkaWNkIiAiJHtpY2QlLyp9L3BhbmZyb3N0X2tiYXNlX2ljZC4kcGtnX2FyY2guanNvbiIKICAgICAgICBsb2cgIklDRDogJHtpY2QlLyp9L3BhbmZyb3N0X2tiYXNlX2ljZC4kcGtnX2FyY2guanNvbiIKICAgIGVsc2UKICAgICAgICBsb2cgJ3dhcm5pbmc6IG5vIHBhbmZyb3N0IElDRCB3YXMgaW5zdGFsbGVkJwogICAgZmkKfQoKbWVzYV9yZXZpc2lvbigpIHsKICAgIGdpdCAtQyAiJFNSQyIgcmV2LXBhcnNlIEhFQUQgMj4vZGV2L251bGwgfHwgcHJpbnRmICd1bmtub3duJwp9CgojIFJlY29yZCB0aGUgZXhhY3QgdXBzdHJlYW0gY29tbWl0IGluIHRoZSBpbnN0YWxsZWQgdHJlZSwgc28gYSBidWcKIyByZXBvcnQgZnJvbSBhIGRldmljZSBjYW4gYWx3YXlzIG5hbWUgdGhlIGRyaXZlciBidWlsZCBiZWhpbmQgaXQuCnN0YW1wX3JldmlzaW9uKCkgewogICAgbG9jYWwgcm9vdD0kMSBkaXIKICAgIGRpcj0kcm9vdCRQUkVGSVgvc2hhcmUvYW5sYW5kCiAgICBta2RpciAtcCAiJGRpciIKICAgIHsKICAgICAgICBwcmludGYgJ3JlcG8gPSAlc1xuJyAiJFJFUE8iCiAgICAgICAgcHJpbnRmICdjb21taXQgPSAlc1xuJyAiJChtZXNhX3JldmlzaW9uKSIKICAgICAgICBwcmludGYgJ21lc2EgPSAlc1xuJyAiJChtZXNhX3ZlcnNpb24pIgogICAgfSA+IiRkaXIvbWVzYS1rYmFzZS1yZXZpc2lvbi50eHQiCn0KCnN0YWdlX3RyZWUoKSB7CiAgICBsb2NhbCBzdGFnZT0kMSBiZGlyCiAgICBiZGlyPSQoYnVpbGRfZGlyKQogICAgREVTVERJUj0kc3RhZ2UgbWVzb24gaW5zdGFsbCAtQyAiJGJkaXIiIC0tbm8tcmVidWlsZCB8fAogICAgICAgIGRpZSAnbWVzb24gaW5zdGFsbCBpbnRvIHRoZSBzdGFnaW5nIHRyZWUgZmFpbGVkJwogICAgcmVuYW1lX2tiYXNlX2FydGlmYWN0cyAiJHN0YWdlIgogICAgc3RhbXBfcmV2aXNpb24gIiRzdGFnZSIKfQoKcGFja2FnZV9hcmNoKCkgewogICAgbG9jYWwgc3RhZ2Ugb3V0IHZlciBzaXplCiAgICBzdGFnZT0kKG1rdGVtcCAtZCkKICAgIG91dD0kUFdECiAgICB2ZXI9JChtZXNhX3ZlcnNpb24pCiAgICBzdGFnZV90cmVlICIkc3RhZ2UiCiAgICBzaXplPSQoZHUgLXNiIC0tYXBwYXJlbnQtc2l6ZSAiJHN0YWdlIiB8IGN1dCAtZjEpCiAgICBjYXQgPiIkc3RhZ2UvLlBLR0lORk8iIDw8RU9GCnBrZ25hbWUgPSBtZXNhLXBhbnZrLWtiYXNlCnBrZ2Jhc2UgPSBtZXNhLXBhbnZrLWtiYXNlCnBrZ3ZlciA9ICR7dmVyfS0xCnBrZ2Rlc2MgPSBNZXNhIFBhblZLIGtiYXNlIChNZWRpYVRlayBNYWxpKSBmb3IgQW5sYW5kCnVybCA9ICRSRVBPCmJ1aWxkZGF0ZSA9ICQoZGF0ZSArJXMpCnBhY2thZ2VyID0gYW5sYW5kCnNpemUgPSAkc2l6ZQphcmNoID0gJHBrZ19hcmNoCmxpY2Vuc2UgPSBNSVQKZGVwZW5kID0gZ2xpYmMKZGVwZW5kID0gbGliZHJtCmRlcGVuZCA9IHpsaWIKZGVwZW5kID0gZXhwYXQKZGVwZW5kID0gbGlieGNiCmRlcGVuZCA9IHdheWxhbmQKZGVwZW5kID0gdnVsa2FuLWljZC1sb2FkZXIKRU9GCiAgICBsb2NhbCBwa2c9JG91dC9tZXNhLXBhbnZrLWtiYXNlLSR7dmVyfS0xLSRwa2dfYXJjaC5wa2cudGFyLnpzdAogICAgdGFyIC0tenN0ZCAtY2YgIiRwa2ciIC1DICIkc3RhZ2UiIC5QS0dJTkZPIHVzciB8fAogICAgICAgIGRpZSAndGFyIGZhaWxlZCAoaXMgenN0ZCBpbnN0YWxsZWQ/KScKICAgIHJtIC1yZiAtLSAiJHN0YWdlIgogICAgbG9nICJwYWNrYWdlOiAkcGtnIgogICAgbG9nICJpbnN0YWxsIHdpdGg6IHN1ZG8gcGFjbWFuIC1VICRwa2ciCn0KCnBhY2thZ2VfZGViKCkgewogICAgbG9jYWwgc3RhZ2Ugb3V0IHZlcgogICAgc3RhZ2U9JChta3RlbXAgLWQpCiAgICBvdXQ9JFBXRAogICAgdmVyPSQobWVzYV92ZXJzaW9uKQogICAgc3RhZ2VfdHJlZSAiJHN0YWdlIgogICAgbWtkaXIgLXAgIiRzdGFnZS9ERUJJQU4iCiAgICBjYXQgPiIkc3RhZ2UvREVCSUFOL2NvbnRyb2wiIDw8RU9GClBhY2thZ2U6IG1lc2EtcGFudmsta2Jhc2UKVmVyc2lvbjogJHZlci0xClNlY3Rpb246IGxpYnMKUHJpb3JpdHk6IG9wdGlvbmFsCkFyY2hpdGVjdHVyZTogJGRlYl9hcmNoCk1haW50YWluZXI6IGFubGFuZCA8YnVpbGRAbG9jYWxob3N0PgpEZXBlbmRzOiBsaWJjNiwgbGliZHJtMiwgemxpYjFnLCBsaWJleHBhdDEsIGxpYnhjYjEsIGxpYndheWxhbmQtY2xpZW50MApEZXNjcmlwdGlvbjogTWVzYSBQYW5WSyBrYmFzZSAoTWVkaWFUZWsgTWFsaSkgZm9yIEFubGFuZAogTWVzYSB3aXRoIHRoZSBQYW5WSyBrYmFzZSBiYWNrZW5kIGZvciB2ZW5kb3IgbWFsaV9rYmFzZSAoL2Rldi9tYWxpMCksCiBidWlsdCBmb3IgdGhlIEFubGFuZCBkaXNwbGF5IHByb3RvY29sLgpFT0YKICAgIGxvY2FsIHBrZz0kb3V0L21lc2EtcGFudmsta2Jhc2VfJHt2ZXJ9LTFfJHtkZWJfYXJjaH0uZGViCiAgICBkcGtnLWRlYiAtLXJvb3Qtb3duZXItZ3JvdXAgLVp4eiAtLWJ1aWxkICIkc3RhZ2UiICIkcGtnIiA+L2Rldi9udWxsIHx8CiAgICAgICAgZGllICdkcGtnLWRlYiBmYWlsZWQnCiAgICBybSAtcmYgLS0gIiRzdGFnZSIKICAgIGxvZyAicGFja2FnZTogJHBrZyIKICAgIGxvZyAiaW5zdGFsbCB3aXRoOiBzdWRvIGRwa2cgLWkgJHBrZyAmJiBzdWRvIGFwdC1tYXJrIGhvbGQgbWVzYS1wYW52ay1rYmFzZSIKfQoKaW5zdGFsbF9wcmVmaXgoKSB7CiAgICBsb2NhbCBiZGlyCiAgICBiZGlyPSQoYnVpbGRfZGlyKQogICAgW1sgJChpZCAtdSkgPT0gMCBdXSB8fCBkaWUgIi0taW5zdGFsbCBuZWVkcyByb290IChtZXNvbiBpbnN0YWxsIGludG8gJFBSRUZJWCkiCiAgICBtZXNvbiBpbnN0YWxsIC1DICIkYmRpciIgLS1uby1yZWJ1aWxkIHx8IGRpZSAnbWVzb24gaW5zdGFsbCBmYWlsZWQnCiAgICByZW5hbWVfa2Jhc2VfYXJ0aWZhY3RzICIiCiAgICBzdGFtcF9yZXZpc2lvbiAiIgogICAgbGRjb25maWcgMj4vZGV2L251bGwgfHwgdHJ1ZQogICAgbG9nICJpbnN0YWxsZWQgaW50byAkUFJFRklYOyBJQ0Q6ICRQUkVGSVgvc2hhcmUvdnVsa2FuL2ljZC5kL3BhbmZyb3N0X2tiYXNlX2ljZC4kcGtnX2FyY2guanNvbiIKfQoKY2FzZSAkTU9ERSBpbgpjbGVhbikKICAgIGJkaXI9JChidWlsZF9kaXIpCiAgICBbWyAtZCAkYmRpciBdXSB8fCB7CiAgICAgICAgbG9nICdub3RoaW5nIHRvIGNsZWFuJwogICAgICAgIGV4aXQgMAogICAgfQogICAgbG9nICJyZW1vdmluZyAkYmRpciIKICAgIHJtIC1yZiAtLSAiJGJkaXIiCiAgICBleGl0IDAKICAgIDs7CmNoZWNrKQogICAgY2hlY2tfZGVwcwogICAgaWYgW1sgLWQgJFNSQy8uZ2l0IF1dOyB0aGVuCiAgICAgICAgbG9nICJzb3VyY2U6ICRTUkMgKCQoZ2l0IC1DICIkU1JDIiByZXYtcGFyc2UgLS1zaG9ydCBIRUFEIDI+L2Rldi9udWxsIHx8IGVjaG8gdW5rbm93bikpIgogICAgZWxzZQogICAgICAgIGxvZyAic291cmNlOiAkU1JDIChub3QgY2xvbmVkOyAtLWJ1aWxkIHdpbGwgY2xvbmUgJFJFUE8jJFJFRikiCiAgICBmaQogICAgbG9nICJwYWNrYWdpbmc6IGFyY2g9JChjb21tYW5kIC12IHRhciA+L2Rldi9udWxsICYmIGVjaG8gdGFyKSBkZWI9JChjb21tYW5kIC12IGRwa2ctZGViIHx8IGVjaG8gYWJzZW50KSIKICAgIGV4aXQgMAogICAgOzsKZXNhYwoKIyAtLWRyeS1ydW4gcHJpbnRzIHRoZSBleGFjdCBNZXNvbiBpbnZvY2F0aW9uIHdpdGhvdXQgY2xvbmluZyBhIDEgR0IgdHJlZSBhbmQKIyB3aXRob3V0IHJlcXVpcmluZyB0aGUgYnVpbGQgdG9vbHMuCmlmIFtbICREUllfUlVOID09IDEgXV07IHRoZW4KICAgIHByZXBhcmVfbGx2bSAxCiAgICBkb19idWlsZAogICAgZXhpdCAwCmZpCgpjaGVja19kZXBzCnByZXBhcmVfbGx2bSAwCmZldGNoX3NvdXJjZQoKY2FzZSAkTU9ERSBpbgpidWlsZCkgZG9fYnVpbGQgOzsKaW5zdGFsbCkKICAgIGRvX2J1aWxkCiAgICBpbnN0YWxsX3ByZWZpeAogICAgOzsKcGFja2FnZSkKICAgIGRvX2J1aWxkCiAgICBpZiBbWyAkUEtHX0ZPUk1BVCA9PSBhdXRvIF1dOyB0aGVuCiAgICAgICAgaWYgY29tbWFuZCAtdiBwYWNtYW4gPi9kZXYvbnVsbCAyPiYxOyB0aGVuCiAgICAgICAgICAgIFBLR19GT1JNQVQ9YXJjaAogICAgICAgIGVsaWYgY29tbWFuZCAtdiBkcGtnLWRlYiA+L2Rldi9udWxsIDI+JjE7IHRoZW4KICAgICAgICAgICAgUEtHX0ZPUk1BVD1kZWIKICAgICAgICBlbHNlCiAgICAgICAgICAgIGRpZSAnbm8gcGFjbWFuIG9yIGRwa2ctZGViOyB1c2UgLS1pbnN0YWxsJwogICAgICAgIGZpCiAgICAgICAgbG9nICJhdXRvLWRldGVjdGVkIHBhY2thZ2UgZm9ybWF0OiAkUEtHX0ZPUk1BVCIKICAgIGZpCiAgICBjYXNlICRQS0dfRk9STUFUIGluCiAgICBhcmNoKSBwYWNrYWdlX2FyY2ggOzsKICAgIGRlYikgcGFja2FnZV9kZWIgOzsKICAgIGVzYWMKICAgIDs7CmVzYWMK
+#!/usr/bin/env bash
+#
+# build.sh — build the PanVK kbase Mesa (MediaTek Dimensity / Arm Mali) for
+# anland, with plain Meson and native Arch/Debian packaging.
+#
+# It does not call any fork-specific helper script and does not depend on
+# dpkg-deb being present on an Arch system: the same Meson build feeds
+# `meson install`, a `.pkg.tar.zst` (pacman) or a `.deb`.
+#
+# Usage:
+#   ./build.sh --check                  verify tools, no build
+#   ./build.sh --build                  configure + compile
+#   ./build.sh --install                build, then `meson install` (root)
+#   ./build.sh --package auto|arch|deb  build, then produce a native package
+#   ./build.sh --clean                  remove the build tree
+#   ./build.sh --dry-run                print the Meson command only
+#
+# Sources:
+#   --repo alhkxsj | funnymdzz | <git-url>   default: alhkxsj
+#   --ref REF                               default: pinned commit (below)
+#   --with-llvm | --no-llvm | --llvm=auto   LLVM/CLC strategy (default: auto)
+#
+# Notes:
+#   * Alhkxsj/mesa ships the PanVK kbase backend *with* dma-buf/WSI support,
+#     which anland's zero-copy path needs. funnymdzz/mesa builds with the same
+#     Meson options but its kbase backend documents dma-buf import and WSI as
+#     future work, so it is only useful for bring-up.
+#   * The build enables Gallium (panfrost + zink), EGL and GLES2 as well as
+#     PanVK, because anland reaches GL through Zink on top of PanVK.
+set -euo pipefail
+
+HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+SRC=${MESA_KBASE_SRC:-$HERE/../mesa-kbase-src}
+JOBS=${JOBS:-$(nproc 2>/dev/null || echo 4)}
+PREFIX=${MESA_KBASE_PREFIX:-/usr}
+# Pinned on purpose: the kbase backend moves fast and a floating branch
+# makes on-device results irreproducible. This is Alhkxsj/mesa main as of
+# 2026-12-05; to upgrade, verify the new commit on a device, then change
+# this one line. The built package records the exact commit (see
+# stamp_revision).
+REF=94381072196483828655ae94a634c328a02da2dc
+REPO_NAME=alhkxsj
+MODE=build
+PKG_FORMAT=auto
+DRY_RUN=0
+EXTRA_MESON=()
+WITH_X11=1
+# auto = use LLVM when LLVMSPIRVLib is present, otherwise fall back to the
+# system mesa_clc. panfrost/panvk require CLC, and CLC requires LLVM.
+WITH_LLVM=auto
+
+REPO_ALHKXSJ=https://github.com/Alhkxsj/mesa
+REPO_FUNNYMDZZ=https://github.com/funnymdzz/mesa
+
+log() { printf 'mesa-kbase: %s\n' "$*" >&2; }
+die() {
+    printf 'mesa-kbase: %s\n' "$*" >&2
+    exit 1
+}
+
+usage() {
+    sed -n '2,32p' "$0"
+}
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+    --check) MODE=check ;;
+    --build) MODE=build ;;
+    --install) MODE=install ;;
+    --clean) MODE=clean ;;
+    --dry-run) DRY_RUN=1 ;;
+    --package) PKG_FORMAT=${2:?--package needs auto|arch|deb}; MODE=package; shift ;;
+    --package=*) PKG_FORMAT=${1#*=}; MODE=package ;;
+    --repo) REPO_NAME=${2:?--repo needs a value}; shift ;;
+    --repo=*) REPO_NAME=${1#*=} ;;
+    --ref) REF=${2:?--ref needs a value}; shift ;;
+    --ref=*) REF=${1#*=} ;;
+    --prefix) PREFIX=${2:?--prefix needs a value}; shift ;;
+    --prefix=*) PREFIX=${1#*=} ;;
+    --jobs | -j) JOBS=${2:?--jobs needs a value}; shift ;;
+    --meson-arg) EXTRA_MESON+=("${2:?--meson-arg needs a value}"); shift ;;
+    --meson-arg=*) EXTRA_MESON+=("${1#*=}") ;;
+    --no-x11) WITH_X11=0 ;;
+    --with-llvm) WITH_LLVM=1 ;;
+    --no-llvm) WITH_LLVM=0 ;;
+    --llvm=*) WITH_LLVM=${1#*=} ;;
+    --help | -h)
+        usage
+        exit 0
+        ;;
+    *)
+        die "unknown argument: $1"
+        ;;
+    esac
+    shift
+done
+
+case $REPO_NAME in
+alhkxsj) REPO=$REPO_ALHKXSJ ;;
+funnymdzz) REPO=$REPO_FUNNYMDZZ ;;
+http*) REPO=$REPO_NAME ;;
+*) die "unknown --repo '$REPO_NAME' (alhkxsj | funnymdzz | git URL)" ;;
+esac
+
+[[ $PKG_FORMAT == auto || $PKG_FORMAT == arch || $PKG_FORMAT == deb ]] ||
+    die "--package expects auto, arch or deb"
+
+# Arch uses /usr/lib; Debian multiarch uses /usr/lib/<triplet>.
+libdir=lib
+for d in /usr/lib/*-linux-gnu; do
+    if [[ -d $d ]]; then
+        libdir=lib/${d##*/}
+        break
+    fi
+done
+
+host_arch=$(uname -m)
+case $host_arch in
+aarch64 | arm64) pkg_arch=aarch64 deb_arch=arm64 ;;
+x86_64) pkg_arch=x86_64 deb_arch=amd64 ;;
+*) pkg_arch=$host_arch deb_arch=$host_arch ;;
+esac
+
+check_deps() {
+    local missing=0 t
+    for t in git meson ninja python3 pkg-config; do
+        command -v "$t" >/dev/null 2>&1 || {
+            printf 'missing: %s\n' "$t" >&2
+            missing=1
+        }
+    done
+    python3 -c 'import mako, yaml' 2>/dev/null || {
+        printf 'missing: python modules mako and yaml (python-mako / python-yaml)\n' >&2
+        missing=1
+    }
+    [[ -e /dev/mali0 ]] || log 'warning: /dev/mali0 absent; the build itself still works'
+    [[ $missing == 0 ]] || die 'install the missing build dependencies first'
+    log "tools ok (libdir=$libdir, arch=$pkg_arch, jobs=$JOBS)"
+}
+
+fetch_source() {
+    if [[ ! -d $SRC/.git ]]; then
+        if [[ $REF =~ ^[0-9a-f]{40}$ ]]; then
+            # --branch cannot name a bare commit: clone shallow, then
+            # fetch and check out the pinned commit.
+            log "cloning $REPO into $SRC (pinned commit $REF)"
+            git clone --depth 1 "$REPO" "$SRC" ||
+                die 'clone failed; check --repo/--ref'
+            git -C "$SRC" fetch --depth 1 origin "$REF" ||
+                die 'fetch of the pinned commit failed'
+            git -C "$SRC" checkout -q FETCH_HEAD ||
+                die 'checkout of the pinned commit failed'
+        else
+            log "cloning $REPO ($REF) into $SRC"
+            git clone --depth 1 --branch "$REF" "$REPO" "$SRC" ||
+                die 'clone failed; check --repo/--ref'
+        fi
+    else
+        local current
+        current=$(git -C "$SRC" remote get-url origin 2>/dev/null || true)
+        if [[ $current != "$REPO" ]]; then
+            log "switching origin: $current -> $REPO"
+            git -C "$SRC" remote set-url origin "$REPO"
+        fi
+        log "updating $SRC to $REF"
+        git -C "$SRC" fetch --depth 1 origin "$REF" || die 'fetch failed'
+        git -C "$SRC" checkout -q FETCH_HEAD || die 'checkout failed'
+    fi
+    [[ -f $SRC/meson.build ]] || die "not a Mesa tree: $SRC"
+}
+
+build_dir() {
+    local tag=${REPO_NAME//\//-}
+    printf '%s/build-%s\n' "$SRC" "$tag"
+}
+
+# LLVMSPIRVLib ships in spirv-llvm-translator, not in llvm itself.
+llvm_spirv_available() {
+    pkg-config --exists LLVMSPIRVLib 2>/dev/null && return 0
+    local f
+    for f in /usr/lib/cmake/LLVMSPIRVLib/LLVMSPIRVLibConfig.cmake \
+        /usr/lib64/cmake/LLVMSPIRVLib/LLVMSPIRVLibConfig.cmake \
+        /usr/lib/*/cmake/LLVMSPIRVLib/LLVMSPIRVLibConfig.cmake; do
+        [[ -f $f ]] && return 0
+    done
+    return 1
+}
+
+# panfrost (Gallium) and panvk set with_driver_using_cl, which forces CLC, and
+# CLC requires LLVM. Either provide LLVMSPIRVLib or let Mesa use a system
+# mesa_clc (Arch's mesa package ships mesa_clc + vtn_bindgen2).
+prepare_llvm() {
+    local soft=${1:-0}
+    if [[ $WITH_LLVM == auto ]]; then
+        if llvm_spirv_available; then
+            WITH_LLVM=1
+        else
+            WITH_LLVM=0
+        fi
+    fi
+    if [[ $WITH_LLVM == 1 ]]; then
+        if llvm_spirv_available; then
+            log 'LLVM: enabled (LLVMSPIRVLib found)'
+            return 0
+        fi
+        if [[ $soft == 1 ]]; then
+            log 'warning: --with-llvm but LLVMSPIRVLib is missing'
+            return 0
+        fi
+        die '--with-llvm needs LLVMSPIRVLib:
+  Arch:   sudo pacman -S llvm clang spirv-llvm-translator
+  Debian: sudo apt install llvm clang libllvmspirvlib-dev'
+    fi
+    if command -v mesa_clc >/dev/null 2>&1 && command -v vtn_bindgen2 >/dev/null 2>&1; then
+        log 'LLVM: disabled, using the system mesa_clc'
+        return 0
+    fi
+    if [[ $soft == 1 ]]; then
+        log 'warning: no LLVMSPIRVLib and no system mesa_clc; a real build will stop here'
+        return 0
+    fi
+    die 'panfrost/panvk require CLC, which needs LLVM.
+  Arch:   sudo pacman -S llvm clang spirv-llvm-translator   (then rerun, or --with-llvm)
+  Debian: sudo apt install llvm clang libllvmspirvlib-dev
+  Alternative: install the distro mesa package for mesa_clc + vtn_bindgen2 and rerun with --no-llvm'
+}
+
+meson_args() {
+    # `platforms` selects WSI platforms only (auto|x11|wayland|haiku|android|
+    # windows|macos). EGL's surfaceless platform is always built and selected
+    # through EGL_PLATFORM_SURFACELESS_MESA, so it must not be listed here.
+    local platforms=wayland
+    [[ $WITH_X11 == 1 ]] && platforms=x11,wayland
+    printf '%s\n' \
+        "-Dprefix=$PREFIX" \
+        "-Dlibdir=$libdir" \
+        "-Dplatforms=$platforms" \
+        "-Dvulkan-drivers=panfrost" \
+        "-Dpanfrost-kmds=kbase,panthor" \
+        "-Dgallium-drivers=panfrost,zink" \
+        "-Dopengl=true" \
+        "-Dgles1=disabled" \
+        "-Dgles2=enabled" \
+        "-Degl=enabled" \
+        "-Dglx=disabled" \
+        "-Dbuildtype=debugoptimized" \
+        "-Ddebug=false" \
+        "-Doptimization=3" \
+        "-Db_ndebug=true" \
+        "-Dbuild-tests=false" \
+        "-Dpanfrost-disassemble=true"
+    if [[ $WITH_LLVM == 1 ]]; then
+        printf '%s\n' "-Dllvm=enabled"
+    else
+        printf '%s\n' "-Dllvm=disabled" "-Dmesa-clc=system"
+    fi
+    if [[ ${#EXTRA_MESON[@]} -gt 0 ]]; then
+        printf '%s\n' "${EXTRA_MESON[@]}"
+    fi
+}
+
+do_build() {
+    local bdir
+    bdir=$(build_dir)
+    mapfile -t args < <(meson_args)
+    if [[ $DRY_RUN == 1 ]]; then
+        printf 'meson setup %s \\\n' "$bdir"
+        local a
+        for a in "${args[@]}"; do
+            printf '  %s \\\n' "$a"
+        done
+        printf '\nninja -C %s -j %s\n' "$bdir" "$JOBS"
+        return 0
+    fi
+    if [[ -f $bdir/build.ninja ]]; then
+        meson setup --reconfigure "$bdir" "$SRC" "${args[@]}" ||
+            die 'meson reconfigure failed'
+    else
+        if [[ -d $bdir ]]; then
+            log "removing stale build directory: $bdir"
+            rm -rf -- "$bdir"
+        fi
+        meson setup "$bdir" "$SRC" "${args[@]}" || die 'meson setup failed'
+    fi
+    ninja -C "$bdir" -j "$JOBS" || die 'ninja build failed'
+    log "build finished: $bdir"
+}
+
+mesa_version() {
+    local v
+    v=$(tr -d '[:space:]' <"$SRC/VERSION" 2>/dev/null || true)
+    printf '%s' "${v:-26.3.0-devel}"
+}
+
+# Rename the PanVK driver and its ICD so a distro-installed mesa keeps its own
+# libvulkan_panfrost.so / panfrost_icd.json. anland then selects ours by the
+# panfrost_kbase_icd name (gpu-profile.sh looks for exactly that).
+rename_kbase_artifacts() {
+    local root=$1 so icd
+    so=$root$PREFIX/$libdir/libvulkan_panfrost.so
+    if [[ -f $so ]]; then
+        mv -- "$so" "${so%/*}/libvulkan_panfrost_kbase.so"
+    fi
+    icd=$root$PREFIX/share/vulkan/icd.d/panfrost_icd.$pkg_arch.json
+    [[ -f $icd ]] || icd=$root$PREFIX/share/vulkan/icd.d/panfrost_icd.json
+    if [[ -f $icd ]]; then
+        sed -i 's#libvulkan_panfrost\.so#libvulkan_panfrost_kbase.so#' "$icd"
+        mv -- "$icd" "${icd%/*}/panfrost_kbase_icd.$pkg_arch.json"
+        log "ICD: ${icd%/*}/panfrost_kbase_icd.$pkg_arch.json"
+    else
+        log 'warning: no panfrost ICD was installed'
+    fi
+}
+
+mesa_revision() {
+    git -C "$SRC" rev-parse HEAD 2>/dev/null || printf 'unknown'
+}
+
+# Record the exact upstream commit in the installed tree, so a bug
+# report from a device can always name the driver build behind it.
+stamp_revision() {
+    local root=$1 dir
+    dir=$root$PREFIX/share/anland
+    mkdir -p "$dir"
+    {
+        printf 'repo = %s\n' "$REPO"
+        printf 'commit = %s\n' "$(mesa_revision)"
+        printf 'mesa = %s\n' "$(mesa_version)"
+    } >"$dir/mesa-kbase-revision.txt"
+}
+
+stage_tree() {
+    local stage=$1 bdir
+    bdir=$(build_dir)
+    DESTDIR=$stage meson install -C "$bdir" --no-rebuild ||
+        die 'meson install into the staging tree failed'
+    rename_kbase_artifacts "$stage"
+    stamp_revision "$stage"
+}
+
+package_arch() {
+    local stage out ver size
+    stage=$(mktemp -d)
+    out=$PWD
+    ver=$(mesa_version)
+    stage_tree "$stage"
+    size=$(du -sb --apparent-size "$stage" | cut -f1)
+    cat >"$stage/.PKGINFO" <<EOF
+pkgname = mesa-panvk-kbase
+pkgbase = mesa-panvk-kbase
+pkgver = ${ver}-1
+pkgdesc = Mesa PanVK kbase (MediaTek Mali) for Anland
+url = $REPO
+builddate = $(date +%s)
+packager = anland
+size = $size
+arch = $pkg_arch
+license = MIT
+depend = glibc
+depend = libdrm
+depend = zlib
+depend = expat
+depend = libxcb
+depend = wayland
+depend = vulkan-icd-loader
+EOF
+    local pkg=$out/mesa-panvk-kbase-${ver}-1-$pkg_arch.pkg.tar.zst
+    tar --zstd -cf "$pkg" -C "$stage" .PKGINFO usr ||
+        die 'tar failed (is zstd installed?)'
+    rm -rf -- "$stage"
+    log "package: $pkg"
+    log "install with: sudo pacman -U $pkg"
+}
+
+package_deb() {
+    local stage out ver
+    stage=$(mktemp -d)
+    out=$PWD
+    ver=$(mesa_version)
+    stage_tree "$stage"
+    mkdir -p "$stage/DEBIAN"
+    cat >"$stage/DEBIAN/control" <<EOF
+Package: mesa-panvk-kbase
+Version: $ver-1
+Section: libs
+Priority: optional
+Architecture: $deb_arch
+Maintainer: anland <build@localhost>
+Depends: libc6, libdrm2, zlib1g, libexpat1, libxcb1, libwayland-client0
+Description: Mesa PanVK kbase (MediaTek Mali) for Anland
+ Mesa with the PanVK kbase backend for vendor mali_kbase (/dev/mali0),
+ built for the Anland display protocol.
+EOF
+    local pkg=$out/mesa-panvk-kbase_${ver}-1_${deb_arch}.deb
+    dpkg-deb --root-owner-group -Zxz --build "$stage" "$pkg" >/dev/null ||
+        die 'dpkg-deb failed'
+    rm -rf -- "$stage"
+    log "package: $pkg"
+    log "install with: sudo dpkg -i $pkg && sudo apt-mark hold mesa-panvk-kbase"
+}
+
+install_prefix() {
+    local bdir
+    bdir=$(build_dir)
+    [[ $(id -u) == 0 ]] || die "--install needs root (meson install into $PREFIX)"
+    meson install -C "$bdir" --no-rebuild || die 'meson install failed'
+    rename_kbase_artifacts ""
+    stamp_revision ""
+    ldconfig 2>/dev/null || true
+    log "installed into $PREFIX; ICD: $PREFIX/share/vulkan/icd.d/panfrost_kbase_icd.$pkg_arch.json"
+}
+
+case $MODE in
+clean)
+    bdir=$(build_dir)
+    [[ -d $bdir ]] || {
+        log 'nothing to clean'
+        exit 0
+    }
+    log "removing $bdir"
+    rm -rf -- "$bdir"
+    exit 0
+    ;;
+check)
+    check_deps
+    if [[ -d $SRC/.git ]]; then
+        log "source: $SRC ($(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo unknown))"
+    else
+        log "source: $SRC (not cloned; --build will clone $REPO#$REF)"
+    fi
+    log "packaging: arch=$(command -v tar >/dev/null && echo tar) deb=$(command -v dpkg-deb || echo absent)"
+    exit 0
+    ;;
+esac
+
+# --dry-run prints the exact Meson invocation without cloning a 1 GB tree and
+# without requiring the build tools.
+if [[ $DRY_RUN == 1 ]]; then
+    prepare_llvm 1
+    do_build
+    exit 0
+fi
+
+check_deps
+prepare_llvm 0
+fetch_source
+
+case $MODE in
+build) do_build ;;
+install)
+    do_build
+    install_prefix
+    ;;
+package)
+    do_build
+    if [[ $PKG_FORMAT == auto ]]; then
+        if command -v pacman >/dev/null 2>&1; then
+            PKG_FORMAT=arch
+        elif command -v dpkg-deb >/dev/null 2>&1; then
+            PKG_FORMAT=deb
+        else
+            die 'no pacman or dpkg-deb; use --install'
+        fi
+        log "auto-detected package format: $PKG_FORMAT"
+    fi
+    case $PKG_FORMAT in
+    arch) package_arch ;;
+    deb) package_deb ;;
+    esac
+    ;;
+esac
