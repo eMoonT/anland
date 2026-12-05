@@ -42,8 +42,12 @@ target_sources(kwin PRIVATE
     libdisplay_producer/anland_buffer_registry.c
     libdisplay_producer/anland_window_map.c
     libdisplay_producer/anland_de_backend.c
-    libdisplay_producer/display_producer.c
+    libdisplay_producer/producer_session.c
+    libdisplay_producer/producer_input.c
+    libdisplay_producer/producer_output.c
+    libdisplay_producer/producer_present.c
     common/socket_utils.c
+    common/fdpass.c
 )
 target_include_directories(kwin PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
