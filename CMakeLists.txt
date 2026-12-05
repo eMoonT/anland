@@ -43,3 +43,10 @@ else()
     target_link_libraries(display_consumer socket_utils pthread)
 
 endif()
+
+if(BUILD_TESTING AND NOT ANDROID AND TARGET display_producer)
+    add_executable(anland_session_smoke_test libdisplay_producer/tests/session_smoke_test.c)
+    target_include_directories(anland_session_smoke_test PRIVATE libdisplay_producer common)
+    target_link_libraries(anland_session_smoke_test PRIVATE display_producer)
+    add_test(NAME producer_session_smoke COMMAND anland_session_smoke_test)
+endif()
