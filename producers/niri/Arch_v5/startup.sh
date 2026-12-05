@@ -48,6 +48,20 @@ export FD_DEV_FEATURES="${FD_DEV_FEATURES:-enable_tp_ubwc_flag_hint=1}"
 export ANLAND_SKIP_IMPLICIT_SYNC_WAIT="${ANLAND_SKIP_IMPLICIT_SYNC_WAIT:-1}"
 export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-[[ -d "$XDG_RUNTIME_DIR" && -O "$XDG_RUNTIME_DIR" ]] || { echo "Invalid runtime directory: $XDG_RUNTIME_DIR" >&2; exit 1; }
+if [[ ! -d "$XDG_RUNTIME_DIR" ]]; then
+    # No logind in the container: /run/user/<uid> is never created. Try to make
+    # it, then fall back to a private directory under HOME if /run is read-only.
+    mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null && chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null
+fi
+if [[ ! -d "$XDG_RUNTIME_DIR" || ! -O "$XDG_RUNTIME_DIR" || ! -w "$XDG_RUNTIME_DIR" ]]; then
+    _anland_runtime_fallback=$HOME/.anland/runtime
+    if mkdir -p "$_anland_runtime_fallback" 2>/dev/null &&
+        chmod 700 "$_anland_runtime_fallback" 2>/dev/null; then
+        export XDG_RUNTIME_DIR=$_anland_runtime_fallback
+    fi
+    unset _anland_runtime_fallback
+fi
+[[ -d "$XDG_RUNTIME_DIR" && -O "$XDG_RUNTIME_DIR" && -w "$XDG_RUNTIME_DIR" ]] || {
+    echo "Invalid runtime directory: $XDG_RUNTIME_DIR" >&2; exit 1; }
 # No --session: do not change global D-Bus/systemd environment during opt-in tests.
 exec "$BIN" "$@"

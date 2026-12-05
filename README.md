@@ -47,6 +47,10 @@ Vulkan ──► PanVK 原生 WSI (Wayland) ──────► /dev/mali0
 - **X11 应用拿不到 GPU 呈现**：xwayland-satellite 不提供 DRI3，真 Xwayland 因无
   DRM 设备同样不提供 DRI3；fork 的 `DRI3=raw` 只对 Termux:X11 式（直接发 dmabuf
   fd）的 X 服务器有效。原生 Wayland 应用不受影响。
+  完整分析、为何这是 X server 侧的结构性限制，以及唯一已验证的 GPU 路径
+  （让应用走 Wayland 后端）见 [doc/X11-DRI3.md](doc/X11-DRI3.md)。
+  本分支给 satellite 加了防御性 modifier 归一化（`0x4fa`→LINEAR），并提供
+  `producers/common/tests/x11-gpu-diagnose.sh` 诊断脚本。
 - **Debian 版 Blender 无法运行**：其构建只有 X11 后端（GHOST 只列 X11），撞上
   上一条限制；需带 Wayland 后端的构建（如 Flatpak 版）才能测。
 - **mesa-kbase 安装会覆盖发行版 Mesa**：fork 的 gallium 只有 panfrost + zink、

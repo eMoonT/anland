@@ -16,6 +16,7 @@
   "patches": {
     "niri.patch": "18b8a8deda908a227f11f7abcb82f48cea3de5195453fc7de071d0c8cbe4086f",
     "smithay.patch": "6e6c22b4c327422e842ae21190d106a38a7aae1fb02d26c06f5272910c82b95e",
-    "xwayland.patch": "a71a000dbaa00ab122f7fa836e62c15c2bdf50d89803aa5d471210ed7515d41e"
+    "xwayland.patch": "a71a000dbaa00ab122f7fa836e62c15c2bdf50d89803aa5d471210ed7515d41e",
+    "satellite.patch": "d73242c0754c7de7382690fd891cbc65264f70a2d04c8ddbaea4ebd641749d6d"
   }
 }

@@ -54,7 +54,7 @@ fedora_initialize() {
 import hashlib, pathlib, sys
 root, recipe = map(pathlib.Path, sys.argv[1:])
 h = hashlib.sha256()
-paths = [recipe/'build.sh', root/'producers/common/fedora-latest-srpm.sh']
+paths = [recipe/'build.sh', root/'producers/common/fedora-latest-srpm.sh', root/'producers/niri/satellite/satellite.patch']
 for folder in (recipe, recipe.parent/'anland_backend', root/'libdisplay_producer', root/'common'):
     paths += [p for p in folder.rglob('*') if p.is_file() and 'artifacts' not in p.parts]
 for p in sorted(set(paths)):
@@ -223,8 +223,12 @@ declare -A source_tree=()
 for name in niri smithay satellite; do
     url=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["url"])' "$SCRIPT_DIR/sources.json" "$name") || fedora_die "source URL: $name"
     patch=""
-    if [[ $name == niri || $name == smithay ]]; then
-        patch="$SCRIPT_DIR/$name.patch"
+    if [[ $name == niri || $name == smithay || $name == satellite ]]; then
+        if [[ $name == satellite ]]; then
+            patch="$ROOT/producers/niri/satellite/satellite.patch"
+        else
+            patch="$SCRIPT_DIR/$name.patch"
+        fi
         patchsha=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["patches"][sys.argv[2]+".patch"])' "$SCRIPT_DIR/sources.json" "$name") || fedora_die "patch checksum: $name"
         printf '%s  %s\n' "$patchsha" "$patch" | sha256sum -c --status - || fedora_die "patch checksum: $name"
     fi
