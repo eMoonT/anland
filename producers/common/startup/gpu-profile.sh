@@ -26,6 +26,11 @@
 #     detection at a mock tree. It never appears in exported values.
 #   * ANLAND_GPU_KEEP_ENV=1 keeps a pre-existing Mesa/EGL environment instead
 #     of the profile's values (escape hatch for experiments).
+#   * ANLAND_GPU_HAS_GBM is exported as a capability flag (GBM tracks the
+#     render node today). A build/packaging step may preset it to 0 or 1 to
+#     override the probe — the slot reserved for a future DRM backend.
+#     Forcing 1 never invents a device path; forcing 0 suppresses the
+#     XWAYLAND_GBM_DEVICE export on render-node profiles.
 #   * The function only exports variables; it never runs a binary, so it is
 #     safe inside a --check path.
 #
@@ -188,6 +193,7 @@ _ANLAND_GPU_CACHE_ROOT=
 _ANLAND_GPU_P_KGSL=0
 _ANLAND_GPU_P_MALI=0
 _ANLAND_GPU_P_NODE=
+_ANLAND_GPU_P_GBM=0
 _ANLAND_GPU_P_DRIVER=
 _ANLAND_GPU_P_SOC=
 _ANLAND_GPU_P_ICD=
@@ -202,6 +208,8 @@ _anland_gpu_probe() {
     [[ -e "$(_anland_gpu_path /dev/kgsl-3d0)" ]] && _ANLAND_GPU_P_KGSL=1
     [[ -e "$(_anland_gpu_path /dev/mali0)" ]] && _ANLAND_GPU_P_MALI=1
     _ANLAND_GPU_P_NODE=$(_anland_gpu_render_node)
+    _ANLAND_GPU_P_GBM=0
+    [[ -n $_ANLAND_GPU_P_NODE ]] && _ANLAND_GPU_P_GBM=1
     _ANLAND_GPU_P_DRIVER=$(_anland_gpu_render_driver)
     _ANLAND_GPU_P_SOC=$(_anland_gpu_soc)
     _ANLAND_GPU_P_ICD=$(_anland_gpu_kbase_icd)
@@ -217,7 +225,7 @@ _anland_gpu_apply_adreno() {
     _anland_gpu_set FD_FORCE_KGSL 1
     if [[ -n $node ]]; then
         _anland_gpu_set ANLAND_DRM_DEVICE "${ANLAND_DRM_DEVICE:-$node}"
-        _anland_gpu_set XWAYLAND_GBM_DEVICE "${XWAYLAND_GBM_DEVICE:-$node}"
+        [[ $(_anland_gpu_gbm) == 1 ]] && _anland_gpu_set XWAYLAND_GBM_DEVICE "${XWAYLAND_GBM_DEVICE:-$node}"
         _anland_gpu_set KWIN_RENDER_NODES "${KWIN_RENDER_NODES:-$node}"
     fi
     _anland_gpu_unset ANLAND_ALLOW_NO_DRM
@@ -260,10 +268,20 @@ _anland_gpu_apply_mali_panthor() {
     _anland_gpu_set GALLIUM_DRIVER panfrost
     if [[ -n $node ]]; then
         _anland_gpu_set ANLAND_DRM_DEVICE "${ANLAND_DRM_DEVICE:-$node}"
-        _anland_gpu_set XWAYLAND_GBM_DEVICE "${XWAYLAND_GBM_DEVICE:-$node}"
+        [[ $(_anland_gpu_gbm) == 1 ]] && _anland_gpu_set XWAYLAND_GBM_DEVICE "${XWAYLAND_GBM_DEVICE:-$node}"
         _anland_gpu_set KWIN_RENDER_NODES "${KWIN_RENDER_NODES:-$node}"
     fi
     _anland_gpu_unset ANLAND_ALLOW_NO_DRM
+}
+
+# Resolved GBM capability: a preset ANLAND_GPU_HAS_GBM (0 or 1, set by a
+# build/packaging step) wins; anything else falls back to the probe.
+_anland_gpu_gbm() {
+    _anland_gpu_probe
+    case ${ANLAND_GPU_HAS_GBM:-} in
+    0 | 1) printf '%s' "$ANLAND_GPU_HAS_GBM" ;;
+    *) printf '%s' "$_ANLAND_GPU_P_GBM" ;;
+    esac
 }
 
 _anland_gpu_apply_software() {
@@ -292,7 +310,8 @@ anland_gpu_apply() {
     ANLAND_GPU_HAS_KGSL=$_ANLAND_GPU_P_KGSL
     ANLAND_GPU_HAS_MALI=$_ANLAND_GPU_P_MALI
     [[ -n $_ANLAND_GPU_P_NODE ]] && ANLAND_GPU_HAS_DRM_NODE=1
-    export ANLAND_GPU_HAS_DRM_NODE ANLAND_GPU_HAS_KGSL ANLAND_GPU_HAS_MALI
+    ANLAND_GPU_HAS_GBM=$(_anland_gpu_gbm)
+    export ANLAND_GPU_HAS_DRM_NODE ANLAND_GPU_HAS_KGSL ANLAND_GPU_HAS_MALI ANLAND_GPU_HAS_GBM
     case $profile in
     adreno-kgsl) _anland_gpu_apply_adreno ;;
     mali-kbase) _anland_gpu_apply_mali_kbase ;;
@@ -315,6 +334,7 @@ anland_gpu_report() {
     printf 'mali node:    %s\n' "$([[ $_ANLAND_GPU_P_MALI == 1 ]] && echo present || echo absent)"
     printf 'render node:  %s\n' "${_ANLAND_GPU_P_NODE:-absent}"
     printf 'drm driver:   %s\n' "${_ANLAND_GPU_P_DRIVER:-unknown}"
+    printf 'gbm:          %s\n' "$([[ $(_anland_gpu_gbm) == 1 ]] && echo present || echo absent)"
     printf 'panvk icd:    %s\n' "${_ANLAND_GPU_P_ICD:-absent}"
     case $profile in
     mali-kbase)
