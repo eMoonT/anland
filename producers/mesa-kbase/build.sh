@@ -17,7 +17,7 @@
 #
 # Sources:
 #   --repo alhkxsj | funnymdzz | <git-url>   default: alhkxsj
-#   --ref REF                               default: main
+#   --ref REF                               default: pinned commit (below)
 #   --with-llvm | --no-llvm | --llvm=auto   LLVM/CLC strategy (default: auto)
 #
 # Notes:
@@ -33,7 +33,12 @@ HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 SRC=${MESA_KBASE_SRC:-$HERE/../mesa-kbase-src}
 JOBS=${JOBS:-$(nproc 2>/dev/null || echo 4)}
 PREFIX=${MESA_KBASE_PREFIX:-/usr}
-REF=main
+# Pinned on purpose: the kbase backend moves fast and a floating branch
+# makes on-device results irreproducible. This is Alhkxsj/mesa main as of
+# 2026-12-05; to upgrade, verify the new commit on a device, then change
+# this one line. The built package records the exact commit (see
+# stamp_revision).
+REF=94381072196483828655ae94a634c328a02da2dc
 REPO_NAME=alhkxsj
 MODE=build
 PKG_FORMAT=auto
@@ -135,9 +140,21 @@ check_deps() {
 
 fetch_source() {
     if [[ ! -d $SRC/.git ]]; then
-        log "cloning $REPO ($REF) into $SRC"
-        git clone --depth 1 --branch "$REF" "$REPO" "$SRC" ||
-            die 'clone failed; check --repo/--ref'
+        if [[ $REF =~ ^[0-9a-f]{40}$ ]]; then
+            # --branch cannot name a bare commit: clone shallow, then
+            # fetch and check out the pinned commit.
+            log "cloning $REPO into $SRC (pinned commit $REF)"
+            git clone --depth 1 "$REPO" "$SRC" ||
+                die 'clone failed; check --repo/--ref'
+            git -C "$SRC" fetch --depth 1 origin "$REF" ||
+                die 'fetch of the pinned commit failed'
+            git -C "$SRC" checkout -q FETCH_HEAD ||
+                die 'checkout of the pinned commit failed'
+        else
+            log "cloning $REPO ($REF) into $SRC"
+            git clone --depth 1 --branch "$REF" "$REPO" "$SRC" ||
+                die 'clone failed; check --repo/--ref'
+        fi
     else
         local current
         current=$(git -C "$SRC" remote get-url origin 2>/dev/null || true)
@@ -295,12 +312,30 @@ rename_kbase_artifacts() {
     fi
 }
 
+mesa_revision() {
+    git -C "$SRC" rev-parse HEAD 2>/dev/null || printf 'unknown'
+}
+
+# Record the exact upstream commit in the installed tree, so a bug
+# report from a device can always name the driver build behind it.
+stamp_revision() {
+    local root=$1 dir
+    dir=$root$PREFIX/share/anland
+    mkdir -p "$dir"
+    {
+        printf 'repo = %s\n' "$REPO"
+        printf 'commit = %s\n' "$(mesa_revision)"
+        printf 'mesa = %s\n' "$(mesa_version)"
+    } >"$dir/mesa-kbase-revision.txt"
+}
+
 stage_tree() {
     local stage=$1 bdir
     bdir=$(build_dir)
     DESTDIR=$stage meson install -C "$bdir" --no-rebuild ||
         die 'meson install into the staging tree failed'
     rename_kbase_artifacts "$stage"
+    stamp_revision "$stage"
 }
 
 package_arch() {
@@ -370,6 +405,7 @@ install_prefix() {
     [[ $(id -u) == 0 ]] || die "--install needs root (meson install into $PREFIX)"
     meson install -C "$bdir" --no-rebuild || die 'meson install failed'
     rename_kbase_artifacts ""
+    stamp_revision ""
     ldconfig 2>/dev/null || true
     log "installed into $PREFIX; ICD: $PREFIX/share/vulkan/icd.d/panfrost_kbase_icd.$pkg_arch.json"
 }

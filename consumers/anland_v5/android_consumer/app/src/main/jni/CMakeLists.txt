@@ -32,6 +32,7 @@ add_library(anland_consumer SHARED
     camera_service.c
     ${LIBDISPLAY_DIR}/libdisplay_consumer/display_consumer.c
     ${LIBDISPLAY_DIR}/common/socket_utils.c
+    ${LIBDISPLAY_DIR}/common/fdpass.c
 )
 
 target_include_directories(anland_consumer PRIVATE
@@ -64,6 +65,7 @@ endif()
 add_executable(fdhelper
     fd_helper.c
     ${LIBDISPLAY_DIR}/common/socket_utils.c
+    ${LIBDISPLAY_DIR}/common/fdpass.c
 )
 
 target_include_directories(fdhelper PRIVATE
@@ -85,6 +87,7 @@ target_link_libraries(fdhelper log)
 add_executable(inputgrab
     input_grab.c
     ${LIBDISPLAY_DIR}/common/socket_utils.c
+    ${LIBDISPLAY_DIR}/common/fdpass.c
 )
 
 target_include_directories(inputgrab PRIVATE

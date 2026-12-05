@@ -2,6 +2,7 @@
 #define _GNU_SOURCE /* for recvmsg()/SCM_RIGHTS; DE builds already define it */
 #endif
 #include "display_producer.h"
+#include "fdpass.h"
 #include "socket_utils.h"
 
 #include <errno.h>
@@ -367,26 +368,12 @@ int trigger_refresh(display_ctx *ctx)
      * poll->fallback rather than freezing the compositor. data_fd's reverse direction
      * is intentionally left unused (reserved for future extension). */
     char b = 0;
-    struct iovec iov = { .iov_base = &b, .iov_len = 1 };
-    union {
-        char buf[CMSG_SPACE(sizeof(int))];
-        struct cmsghdr align;
-    } cmsg;
-    struct msghdr msg = {
-        .msg_iov = &iov,
-        .msg_iovlen = 1,
-    };
-    if (ctx->pending_render_fence >= 0) {
-        msg.msg_control = cmsg.buf;
-        msg.msg_controllen = sizeof(cmsg.buf);
-        struct cmsghdr *c = CMSG_FIRSTHDR(&msg);
-        c->cmsg_level = SOL_SOCKET;
-        c->cmsg_type = SCM_RIGHTS;
-        c->cmsg_len = CMSG_LEN(sizeof(int));
-        memcpy(CMSG_DATA(c), &ctx->pending_render_fence, sizeof(int));
-    }
-    const ssize_t sent = sendmsg(ctx->fence_fd, &msg, MSG_NOSIGNAL | MSG_DONTWAIT);
-    if (sent != (ssize_t)iov.iov_len) {
+    const int fence = ctx->pending_render_fence;
+    const int sent = fdpass_send(ctx->fence_fd, &b, 1,
+                                 fence >= 0 ? &fence : NULL,
+                                 fence >= 0 ? 1 : 0,
+                                 MSG_DONTWAIT) == 0 ? 1 : -1;
+    if (sent != 1) {
         enter_fallback(ctx);
         return -1;
     }

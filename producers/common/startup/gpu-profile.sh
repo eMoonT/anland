@@ -101,8 +101,7 @@ _anland_gpu_soc() {
 
 # anland_gpu_detect — echo one profile name. No side effects.
 anland_gpu_detect() {
-    local root pinned soc driver
-    root=$(_anland_gpu_root)
+    local pinned
     pinned=${ANLAND_GPU_PROFILE:-}
 
     if [[ -n $pinned ]]; then
@@ -113,17 +112,17 @@ anland_gpu_detect() {
         _anland_gpu_log "ignoring unknown ANLAND_GPU_PROFILE='$pinned'"
     fi
 
-    if [[ -e ${root}/dev/kgsl-3d0 ]]; then
+    _anland_gpu_probe
+    if [[ $_ANLAND_GPU_P_KGSL == 1 ]]; then
         printf 'adreno-kgsl\n'
         return 0
     fi
-    if [[ -e ${root}/dev/mali0 ]]; then
+    if [[ $_ANLAND_GPU_P_MALI == 1 ]]; then
         printf 'mali-kbase\n'
         return 0
     fi
 
-    driver=$(_anland_gpu_render_driver)
-    case $driver in
+    case $_ANLAND_GPU_P_DRIVER in
     panthor | panfrost)
         printf 'mali-panthor\n'
         return 0
@@ -137,8 +136,7 @@ anland_gpu_detect() {
     # No node at all: fall back to the SoC identity so a container that has
     # not passed the GPU through yet still gets the right driver stack (and a
     # clear warning) instead of silently landing on llvmpipe.
-    soc=$(_anland_gpu_soc)
-    case $soc in
+    case $_ANLAND_GPU_P_SOC in
     mediatek,mt*)
         printf 'mali-kbase\n'
         return 0
@@ -180,9 +178,39 @@ _anland_gpu_kbase_icd() {
     return 0
 }
 
+# --- probe cache -------------------------------------------------------
+# Detection reads /dev, /sys and the device tree; apply/report used to
+# re-run those probes for every single flag. Results are cached per
+# ANLAND_GPU_ROOT — the only input that can change them — so one launcher
+# start probes once. The test suite points each case at a fresh mock
+# root, which misses the cache and re-probes, as it should.
+_ANLAND_GPU_CACHE_ROOT=
+_ANLAND_GPU_P_KGSL=0
+_ANLAND_GPU_P_MALI=0
+_ANLAND_GPU_P_NODE=
+_ANLAND_GPU_P_DRIVER=
+_ANLAND_GPU_P_SOC=
+_ANLAND_GPU_P_ICD=
+
+_anland_gpu_probe() {
+    local root
+    root=$(_anland_gpu_root)
+    [[ $_ANLAND_GPU_CACHE_ROOT == "$root" ]] && return 0
+    _ANLAND_GPU_CACHE_ROOT=$root
+    _ANLAND_GPU_P_KGSL=0
+    _ANLAND_GPU_P_MALI=0
+    [[ -e "$(_anland_gpu_path /dev/kgsl-3d0)" ]] && _ANLAND_GPU_P_KGSL=1
+    [[ -e "$(_anland_gpu_path /dev/mali0)" ]] && _ANLAND_GPU_P_MALI=1
+    _ANLAND_GPU_P_NODE=$(_anland_gpu_render_node)
+    _ANLAND_GPU_P_DRIVER=$(_anland_gpu_render_driver)
+    _ANLAND_GPU_P_SOC=$(_anland_gpu_soc)
+    _ANLAND_GPU_P_ICD=$(_anland_gpu_kbase_icd)
+}
+
 _anland_gpu_apply_adreno() {
     local node
-    node=$(_anland_gpu_render_node)
+    _anland_gpu_probe
+    node=$_ANLAND_GPU_P_NODE
     _anland_gpu_set MESA_LOADER_DRIVER_OVERRIDE kgsl
     _anland_gpu_set GALLIUM_DRIVER freedreno
     _anland_gpu_set TURNIP_KMD kgsl
@@ -197,7 +225,8 @@ _anland_gpu_apply_adreno() {
 
 _anland_gpu_apply_mali_kbase() {
     local icd
-    icd=$(_anland_gpu_kbase_icd)
+    _anland_gpu_probe
+    icd=$_ANLAND_GPU_P_ICD
     # No DRM render node on mali_kbase SoCs: GL is Zink on top of PanVK, and
     # every EGL display must be created surfaceless.
     _anland_gpu_set MESA_LOADER_DRIVER_OVERRIDE zink
@@ -225,7 +254,8 @@ _anland_gpu_apply_mali_kbase() {
 
 _anland_gpu_apply_mali_panthor() {
     local node
-    node=$(_anland_gpu_render_node)
+    _anland_gpu_probe
+    node=$_ANLAND_GPU_P_NODE
     _anland_gpu_set MESA_LOADER_DRIVER_OVERRIDE panfrost
     _anland_gpu_set GALLIUM_DRIVER panfrost
     if [[ -n $node ]]; then
@@ -257,10 +287,11 @@ anland_gpu_apply() {
     export ANLAND_GPU_PROFILE="$profile"
     # Capability flags for launchers: a Mali kbase SoC has no DRM render node,
     # so callers must not hard-require one (they used to `die` on it).
-    ANLAND_GPU_HAS_DRM_NODE=0 ANLAND_GPU_HAS_KGSL=0 ANLAND_GPU_HAS_MALI=0
-    [[ -e $(_anland_gpu_path /dev/kgsl-3d0) ]] && ANLAND_GPU_HAS_KGSL=1
-    [[ -e $(_anland_gpu_path /dev/mali0) ]] && ANLAND_GPU_HAS_MALI=1
-    [[ -n $(_anland_gpu_render_node) ]] && ANLAND_GPU_HAS_DRM_NODE=1
+    _anland_gpu_probe
+    ANLAND_GPU_HAS_DRM_NODE=0
+    ANLAND_GPU_HAS_KGSL=$_ANLAND_GPU_P_KGSL
+    ANLAND_GPU_HAS_MALI=$_ANLAND_GPU_P_MALI
+    [[ -n $_ANLAND_GPU_P_NODE ]] && ANLAND_GPU_HAS_DRM_NODE=1
     export ANLAND_GPU_HAS_DRM_NODE ANLAND_GPU_HAS_KGSL ANLAND_GPU_HAS_MALI
     case $profile in
     adreno-kgsl) _anland_gpu_apply_adreno ;;
@@ -274,20 +305,17 @@ anland_gpu_apply() {
 
 # anland_gpu_report — human readable detection summary (stdout).
 anland_gpu_report() {
-    local profile soc node driver icd
+    local profile
     profile=$(anland_gpu_detect)
-    soc=$(_anland_gpu_soc)
-    node=$(_anland_gpu_render_node)
-    driver=$(_anland_gpu_render_driver)
-    icd=$(_anland_gpu_kbase_icd)
+    _anland_gpu_probe
 
     printf 'profile:      %s\n' "$profile"
-    printf 'soc:          %s\n' "${soc:-unknown}"
-    printf 'kgsl node:    %s\n' "$([[ -e $(_anland_gpu_path /dev/kgsl-3d0) ]] && echo present || echo absent)"
-    printf 'mali node:    %s\n' "$([[ -e $(_anland_gpu_path /dev/mali0) ]] && echo present || echo absent)"
-    printf 'render node:  %s\n' "${node:-absent}"
-    printf 'drm driver:   %s\n' "${driver:-unknown}"
-    printf 'panvk icd:    %s\n' "${icd:-absent}"
+    printf 'soc:          %s\n' "${_ANLAND_GPU_P_SOC:-unknown}"
+    printf 'kgsl node:    %s\n' "$([[ $_ANLAND_GPU_P_KGSL == 1 ]] && echo present || echo absent)"
+    printf 'mali node:    %s\n' "$([[ $_ANLAND_GPU_P_MALI == 1 ]] && echo present || echo absent)"
+    printf 'render node:  %s\n' "${_ANLAND_GPU_P_NODE:-absent}"
+    printf 'drm driver:   %s\n' "${_ANLAND_GPU_P_DRIVER:-unknown}"
+    printf 'panvk icd:    %s\n' "${_ANLAND_GPU_P_ICD:-absent}"
     case $profile in
     mali-kbase)
         printf 'gl stack:     zink -> panvk (kbase, /dev/mali0)\n'
@@ -308,18 +336,18 @@ anland_gpu_report() {
 
 # anland_gpu_check — exit non-zero when the detected stack cannot work.
 anland_gpu_check() {
-    local profile root
+    local profile
     profile=$(anland_gpu_detect)
-    root=$(_anland_gpu_root)
+    _anland_gpu_probe
     case $profile in
     adreno-kgsl)
-        [[ -e ${root}/dev/kgsl-3d0 ]] || {
+        [[ $_ANLAND_GPU_P_KGSL == 1 ]] || {
             _anland_gpu_log 'adreno-kgsl detected but /dev/kgsl-3d0 is missing'
             return 1
         }
         ;;
     mali-kbase)
-        [[ -e ${root}/dev/mali0 ]] || {
+        [[ $_ANLAND_GPU_P_MALI == 1 ]] || {
             _anland_gpu_log 'mali-kbase detected but /dev/mali0 is missing'
             return 1
         }

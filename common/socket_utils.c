@@ -2,6 +2,7 @@
 #define _GNU_SOURCE /* for recvmsg()/SCM_RIGHTS; DE builds already define it */
 #endif
 #include "socket_utils.h"
+#include "fdpass.h"
 
 #include <errno.h>
 #include <stdint.h>
@@ -10,67 +11,18 @@
 #include <sys/un.h>
 #include <unistd.h>
 
+/* Kept for source compatibility; the implementation lives in fdpass.c
+ * so every fd transfer in the project shares one hardened code path. */
 int send_fds(int sock, const void *data, size_t data_len,
              const int *fds, int fd_count)
 {
-    struct iovec iov = {
-        .iov_base = (void *)data,
-        .iov_len  = data_len,
-    };
-
-    char cmsg_buf[CMSG_SPACE(sizeof(int) * fd_count)];
-    memset(cmsg_buf, 0, sizeof(cmsg_buf));
-
-    struct msghdr msg = {
-        .msg_iov        = &iov,
-        .msg_iovlen     = 1,
-        .msg_control    = cmsg_buf,
-        .msg_controllen = sizeof(cmsg_buf),
-    };
-
-    struct cmsghdr *cmsg = CMSG_FIRSTHDR(&msg);
-    cmsg->cmsg_level = SOL_SOCKET;
-    cmsg->cmsg_type  = SCM_RIGHTS;
-    cmsg->cmsg_len   = CMSG_LEN(sizeof(int) * fd_count);
-    memcpy(CMSG_DATA(cmsg), fds, sizeof(int) * fd_count);
-
-    ssize_t n = sendmsg(sock, &msg, MSG_NOSIGNAL);
-    return (n == (ssize_t)data_len) ? 0 : -1;
+    return fdpass_send(sock, data, data_len, fds, fd_count, 0);
 }
 
 int recv_fds(int sock, void *data, size_t data_len,
              int *fds, int fd_count, int *fds_received)
 {
-    struct iovec iov = {
-        .iov_base = data,
-        .iov_len  = data_len,
-    };
-
-    char cmsg_buf[CMSG_SPACE(sizeof(int) * fd_count)];
-    memset(cmsg_buf, 0, sizeof(cmsg_buf));
-
-    struct msghdr msg = {
-        .msg_iov        = &iov,
-        .msg_iovlen     = 1,
-        .msg_control    = cmsg_buf,
-        .msg_controllen = sizeof(cmsg_buf),
-    };
-
-    ssize_t n = recvmsg(sock, &msg, MSG_CMSG_CLOEXEC);
-    if (n <= 0)
-        return -1;
-
-    *fds_received = 0;
-    struct cmsghdr *cmsg = CMSG_FIRSTHDR(&msg);
-    if (cmsg && cmsg->cmsg_level == SOL_SOCKET && cmsg->cmsg_type == SCM_RIGHTS) {
-        int count = (cmsg->cmsg_len - CMSG_LEN(0)) / sizeof(int);
-        if (count > fd_count)
-            count = fd_count;
-        memcpy(fds, CMSG_DATA(cmsg), sizeof(int) * count);
-        *fds_received = count;
-    }
-
-    return (int)n;
+    return fdpass_recv(sock, data, data_len, fds, fd_count, fds_received);
 }
 
 int connect_unix(const char *path)
