@@ -59,6 +59,9 @@ public class MainActivity extends Activity
     // System-clipboard bridge; also the target for the native clipboard callbacks.
     private Clipboard clipboard;
     private static final String PREFS_NAME = "anland_settings";
+
+    /** Per-keystroke tracing for input bring-up; keep false in shipped builds. */
+    private static final boolean DEBUG_KEYS = false;
     private int customScreenWidth = 0;
     private int customScreenHeight = 0;
     private int viewWidth = 0;
@@ -3150,15 +3153,17 @@ public class MainActivity extends Activity
     private boolean forwardKeyToLinux(KeyEvent event, boolean convertBackToEscape) {
         int evdev = KeyResolver.resolveEvdevCode(event.getKeyCode(), event.getScanCode(),
                 convertBackToEscape);
-        // Key tracing for bring-up: `logcat -s AnlandKey`. It logs every key the
-        // app actually receives, which is how to tell whether Android handed the
-        // key to anland at all (getevent sees the physical key either way).
-        Log.d("AnlandKey", String.format(
-                "action=%s keyCode=%d(%s) scanCode=%d evdev=%d device=%s",
-                event.getAction() == KeyEvent.ACTION_DOWN ? "DOWN" : "UP",
-                event.getKeyCode(), KeyEvent.keyCodeToString(event.getKeyCode()),
-                event.getScanCode(), evdev,
-                event.getDevice() != null ? event.getDevice().getName() : "?"));
+        // Key tracing for bring-up: flip DEBUG_KEYS to true and
+        // `logcat -s AnlandKey` to see every key the app actually receives.
+        // Left off because it fires per keystroke and logs the key codes.
+        if (DEBUG_KEYS) {
+            Log.d("AnlandKey", String.format(
+                    "action=%s keyCode=%d(%s) scanCode=%d evdev=%d device=%s",
+                    event.getAction() == KeyEvent.ACTION_DOWN ? "DOWN" : "UP",
+                    event.getKeyCode(), KeyEvent.keyCodeToString(event.getKeyCode()),
+                    event.getScanCode(), evdev,
+                    event.getDevice() != null ? event.getDevice().getName() : "?"));
+        }
         if (evdev < 0)
             return false;
         long key = KeyPresses.identity(event);

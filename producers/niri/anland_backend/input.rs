@@ -934,6 +934,13 @@ impl InputBackend for AnlandInputBackend {
     type SpecialEvent = ();
 }
 
+/// True when `ANLAND_DEBUG_KEYS` is set; resolved once per process.
+fn debug_keys_enabled() -> bool {
+    use std::sync::OnceLock;
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("ANLAND_DEBUG_KEYS").is_some())
+}
+
 /// Translate a common producer input event into a Smithay input event.
 pub fn translate(
     backend: &mut AnlandInputBackend,
@@ -941,7 +948,9 @@ pub fn translate(
 ) -> Option<smithay::backend::input::InputEvent<AnlandInputBackend>> {
     use smithay::backend::input::{ButtonState, InputEvent as I, KeyState};
 
-    if raw.type_ == ffi::INPUT_TYPE_KEY {
+    // Key tracing for bring-up only: every key event is otherwise silent, and
+    // this fires per keystroke, so keep it opt-in.
+    if raw.type_ == ffi::INPUT_TYPE_KEY && debug_keys_enabled() {
         eprintln!("anland key: code={} action={}", raw.code, raw.action);
     }
 
