@@ -118,3 +118,42 @@ jobs:
         with:
           name: anland-daemon
           path: magisk_module/
+
+  build-host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpipewire-0.3-dev
+
+      - name: Configure and build (host)
+        # Debug on purpose: the native tests assert() their invariants,
+        # and a Release build would compile the assertions out with NDEBUG.
+        run: |
+          cmake -S . -B build-host -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build-host -j$(nproc)
+
+      - name: Run native tests
+        run: ctest --test-dir build-host --output-on-failure
+
+  shell-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: GPU profile and launcher tests
+        run: |
+          producers/common/tests/gpu-profile-test.sh
+          producers/common/tests/launcher-integration-test.sh
+
+      - name: ShellCheck (fail only on new findings)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          count=$(git ls-files '*.sh' | xargs shellcheck -f gcc | wc -l)
+          baseline=$(cat .github/shellcheck-baseline.txt)
+          echo "shellcheck findings: $count (baseline: $baseline)"
+          test "$count" -le "$baseline"
