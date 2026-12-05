@@ -55,6 +55,12 @@ int fdpass_send(int sock, const void *data, size_t len,
 int fdpass_recv(int sock, void *data, size_t len,
                 int *fds, int max_fds, int *fds_received)
 {
+    return fdpass_recv_flags(sock, data, len, fds, max_fds, fds_received, 0);
+}
+
+int fdpass_recv_flags(int sock, void *data, size_t len,
+                      int *fds, int max_fds, int *fds_received, int flags)
+{
     if (max_fds < 0 || max_fds > FDPASS_MAX_FDS || (max_fds && !fds) ||
         !fds_received) {
         errno = EINVAL;
@@ -69,7 +75,7 @@ int fdpass_recv(int sock, void *data, size_t len,
                           .msg_control = control,
                           .msg_controllen = sizeof(control) };
 
-    ssize_t n = recvmsg(sock, &msg, MSG_CMSG_CLOEXEC);
+    ssize_t n = recvmsg(sock, &msg, MSG_CMSG_CLOEXEC | flags);
     if (n <= 0)
         return -1;
 
