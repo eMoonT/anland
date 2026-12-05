@@ -612,6 +612,52 @@ static void stop_event_thread(struct consumer_state *s)
     s->event_running = false;
 }
 
+/* --- Shared teardown -------------------------------------------------------
+ * Every path that ends a session or the instance itself (nativeStop,
+ * nativeDestroy, nativeStart's pre-clean, do_connect's reconnect) releases
+ * the same resources through these helpers, so the order and the locking
+ * cannot drift apart again. All three require the caller to hold s->lock.
+ * Session extras stay at the call sites, in their established order:
+ * audio detach (do_connect/nativeStop), topapp_restore_tree (all but
+ * nativeStart, whose do_connect restores at its head), the clipboard
+ * listener callback (nativeStop). */
+
+/* Stop the render thread. The join drops and re-takes s->lock: the render
+ * thread needs the lock to observe `running == false` and exit. */
+static void stop_render_thread(struct consumer_state *s)
+{
+    if (!s->running)
+        return;
+    s->running = false;
+    pthread_mutex_unlock(&s->lock);
+    pthread_join(s->render_thread, NULL);
+    pthread_mutex_lock(&s->lock);
+}
+
+/* Stop and reap the event thread, then disconnect the transport under
+ * input_lock. Never call from the event thread itself (the join would
+ * self-deadlock); on_fallback only signals via stop_event_thread() and
+ * leaves the reap to the next teardown here or start_event_thread(). */
+static void teardown_ctx(struct consumer_state *s)
+{
+    if (!s->ctx)
+        return;
+    stop_event_thread(s);
+    join_event_thread(s);
+    pthread_mutex_lock(&s->input_lock);
+    disconnect(s->ctx);
+    s->ctx = NULL;
+    pthread_mutex_unlock(&s->input_lock);
+}
+
+static void release_window(struct consumer_state *s)
+{
+    if (s->window) {
+        ANativeWindow_release(s->window);
+        s->window = NULL;
+    }
+}
+
 /*
  * Appends `in` to `out` as one shell word, separated from whatever is already
  * there: single-quoted, with embedded quotes escaped as '\''. This is what makes
@@ -1012,12 +1058,7 @@ static int do_connect(struct consumer_state *s)
 
     if (s->ctx) {
         audio_set_ctx(s->audio, NULL);   /* detach audio before the old ctx (and its fd) dies */
-        stop_event_thread(s);
-        join_event_thread(s);
-        pthread_mutex_lock(&s->input_lock);
-        disconnect(s->ctx);
-        s->ctx = NULL;
-        pthread_mutex_unlock(&s->input_lock);
+        teardown_ctx(s);
     }
     cleanup_dmabufs(s);
 
@@ -1405,31 +1446,14 @@ Java_com_anland_consumer_Native_nativeDestroy(JNIEnv *env, jclass clazz, jlong h
     if (!s)
         return;
 
-    /* Stop the transport (mirrors nativeStop), release the camera client + audio
-     * bridge, then free. */
+    /* Stop the transport via the shared teardown, release the camera client
+     * + audio bridge, then free. */
     pthread_mutex_lock(&s->lock);
-    if (s->running) {
-        s->running = false;
-        pthread_mutex_unlock(&s->lock);
-        pthread_join(s->render_thread, NULL);
-        pthread_mutex_lock(&s->lock);
-    }
-    if (s->ctx) {
-        stop_event_thread(s);
-        join_event_thread(s);
-        topapp_restore_tree(s);
-        pthread_mutex_lock(&s->input_lock);
-        disconnect(s->ctx);
-        s->ctx = NULL;
-        pthread_mutex_unlock(&s->input_lock);
-    } else {
-        topapp_restore_tree(s);
-    }
+    stop_render_thread(s);
+    teardown_ctx(s);
+    topapp_restore_tree(s);
     cleanup_dmabufs(s);
-    if (s->window) {
-        ANativeWindow_release(s->window);
-        s->window = NULL;
-    }
+    release_window(s);
     pthread_mutex_unlock(&s->lock);
 
     audio_destroy(s->audio);
@@ -1599,26 +1623,11 @@ Java_com_anland_consumer_Native_nativeStart(
 
     pthread_mutex_lock(&s->lock);
 
-    if (s->running) {
-        s->running = false;
-        pthread_mutex_unlock(&s->lock);
-        pthread_join(s->render_thread, NULL);
-        pthread_mutex_lock(&s->lock);
-    }
-
-    if (s->ctx) {
-        pthread_mutex_lock(&s->input_lock);
-        disconnect(s->ctx);
-        s->ctx = NULL;
-        pthread_mutex_unlock(&s->input_lock);
-    }
+    stop_render_thread(s);
+    teardown_ctx(s);
     s->motion_has_last = false;
     cleanup_dmabufs(s);
-
-    if (s->window) {
-        ANativeWindow_release(s->window);
-        s->window = NULL;
-    }
+    release_window(s);
 
     s->window = ANativeWindow_fromSurface(env, surface);
     if (!s->window) {
@@ -1668,28 +1677,14 @@ Java_com_anland_consumer_Native_nativeStop(
 
     pthread_mutex_lock(&s->lock);
 
-    if (s->running) {
-        s->running = false;
-        pthread_mutex_unlock(&s->lock);
-        pthread_join(s->render_thread, NULL);
-        pthread_mutex_lock(&s->lock);
-    }
+    stop_render_thread(s);
 
     /* Stop audio before the ctx (and its fd) is torn down. */
     audio_set_ctx(s->audio, NULL);
     audio_stop(s->audio);
 
-    if (s->ctx) {
-        stop_event_thread(s);
-        join_event_thread(s);
-        topapp_restore_tree(s); /* stopping the pipeline ends the boost */
-        pthread_mutex_lock(&s->input_lock);
-        disconnect(s->ctx);
-        s->ctx = NULL;
-        pthread_mutex_unlock(&s->input_lock);
-    } else {
-        topapp_restore_tree(s);
-    }
+    teardown_ctx(s);
+    topapp_restore_tree(s); /* stopping the pipeline ends the boost */
 
     // Disable clip listener on Java side
     if (g_jvm && s->clipboard_obj) {
@@ -1710,11 +1705,7 @@ Java_com_anland_consumer_Native_nativeStop(
     }
 
     cleanup_dmabufs(s);
-
-    if (s->window) {
-        ANativeWindow_release(s->window);
-        s->window = NULL;
-    }
+    release_window(s);
 
     pthread_mutex_unlock(&s->lock);
 }
