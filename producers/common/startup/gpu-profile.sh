@@ -189,6 +189,10 @@ _anland_gpu_kbase_icd() {
 # ANLAND_GPU_ROOT — the only input that can change them — so one launcher
 # start probes once. The test suite points each case at a fresh mock
 # root, which misses the cache and re-probes, as it should.
+# _ANLAND_GPU_PROBED is a separate flag on purpose: on device the root
+# is empty (unset), and an empty cache key would otherwise compare equal
+# to it on the very first call and skip probing entirely.
+_ANLAND_GPU_PROBED=0
 _ANLAND_GPU_CACHE_ROOT=
 _ANLAND_GPU_P_KGSL=0
 _ANLAND_GPU_P_MALI=0
@@ -201,7 +205,8 @@ _ANLAND_GPU_P_ICD=
 _anland_gpu_probe() {
     local root
     root=$(_anland_gpu_root)
-    [[ $_ANLAND_GPU_CACHE_ROOT == "$root" ]] && return 0
+    [[ $_ANLAND_GPU_PROBED == 1 && $_ANLAND_GPU_CACHE_ROOT == "$root" ]] && return 0
+    _ANLAND_GPU_PROBED=1
     _ANLAND_GPU_CACHE_ROOT=$root
     _ANLAND_GPU_P_KGSL=0
     _ANLAND_GPU_P_MALI=0
