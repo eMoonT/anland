@@ -249,6 +249,11 @@ _anland_gpu_apply_mali_kbase() {
     _anland_gpu_set PANVK_KBASE_WSI_NATIVE 1
     _anland_gpu_set PANVK_KBASE_DRI3 raw
     if [[ -n $icd ]]; then
+        # VK_DRIVER_FILES is the current name (Vulkan loader 1.3.207+);
+        # VK_ICD_FILENAMES is the deprecated one that older loaders still read.
+        # Set both so PanVK is found whichever name the loader honours, and so
+        # a session started without the user's shell profile still works.
+        _anland_gpu_set VK_DRIVER_FILES "$icd"
         _anland_gpu_set VK_ICD_FILENAMES "$icd"
     fi
     _anland_gpu_set ANLAND_GPU_PROFILE mali-kbase

@@ -58,7 +58,7 @@ case_env() {
     unset ANLAND_GPU_PROFILE ANLAND_GPU_KEEP_ENV ANLAND_ALLOW_NO_DRM
     unset MESA_LOADER_DRIVER_OVERRIDE GALLIUM_DRIVER TURNIP_KMD FD_FORCE_KGSL
     unset PANVK_KBASE_DEVICE PAN_KMOD_RESTRICT_TO_BACKENDS PANVK_KBASE_WSI_NATIVE
-    unset PANVK_KBASE_DRI3 VK_ICD_FILENAMES LIBGL_ALWAYS_SOFTWARE
+    unset PANVK_KBASE_DRI3 VK_ICD_FILENAMES VK_DRIVER_FILES LIBGL_ALWAYS_SOFTWARE
     unset ANLAND_DRM_DEVICE XWAYLAND_GBM_DEVICE KWIN_RENDER_NODES ANLAND_GPU_HAS_GBM
     unset WLR_RENDERER_ALLOW_SOFTWARE
     export ANLAND_GPU_QUIET=1
@@ -118,7 +118,7 @@ out=$(
     printf '%s\n' "${MESA_LOADER_DRIVER_OVERRIDE:-}" "${GALLIUM_DRIVER:-}" \
         "${PANVK_KBASE_DEVICE:-}" "${PAN_KMOD_RESTRICT_TO_BACKENDS:-}" \
         "${PANVK_KBASE_WSI_NATIVE:-}" "${PANVK_KBASE_DRI3:-}" "${VK_ICD_FILENAMES:-}" \
-        "${ANLAND_ALLOW_NO_DRM:-}" "${ANLAND_DRM_DEVICE:-unset}" "${KWIN_RENDER_NODES:-unset}"
+        "${VK_DRIVER_FILES:-}" "${ANLAND_ALLOW_NO_DRM:-}" "${ANLAND_DRM_DEVICE:-unset}" "${KWIN_RENDER_NODES:-unset}"
 )
 assert_eq 'mali: profile' mali-kbase "$(sed -n 1p <<<"$out")"
 assert_eq 'mali: MESA_LOADER_DRIVER_OVERRIDE' zink "$(sed -n 2p <<<"$out")"
@@ -127,10 +127,11 @@ assert_eq 'mali: PANVK_KBASE_DEVICE' /dev/mali0 "$(sed -n 4p <<<"$out")"
 assert_eq 'mali: PAN_KMOD_RESTRICT_TO_BACKENDS' kbase "$(sed -n 5p <<<"$out")"
 assert_eq 'mali: PANVK_KBASE_WSI_NATIVE' 1 "$(sed -n 6p <<<"$out")"
 assert_eq 'mali: PANVK_KBASE_DRI3' raw "$(sed -n 7p <<<"$out")"
-assert_eq 'mali: ICD path' /usr/share/vulkan/icd.d/panfrost_kbase_icd.aarch64.json "$(sed -n 8p <<<"$out")"
-assert_eq 'mali: ANLAND_ALLOW_NO_DRM' 1 "$(sed -n 9p <<<"$out")"
-assert_eq 'mali: no ANLAND_DRM_DEVICE' unset "$(sed -n 10p <<<"$out")"
-assert_eq 'mali: no KWIN_RENDER_NODES' unset "$(sed -n 11p <<<"$out")"
+assert_eq 'mali: ICD path (VK_ICD_FILENAMES)' /usr/share/vulkan/icd.d/panfrost_kbase_icd.aarch64.json "$(sed -n 8p <<<"$out")"
+assert_eq 'mali: ICD path (VK_DRIVER_FILES)' /usr/share/vulkan/icd.d/panfrost_kbase_icd.aarch64.json "$(sed -n 9p <<<"$out")"
+assert_eq 'mali: ANLAND_ALLOW_NO_DRM' 1 "$(sed -n 10p <<<"$out")"
+assert_eq 'mali: no ANLAND_DRM_DEVICE' unset "$(sed -n 11p <<<"$out")"
+assert_eq 'mali: no KWIN_RENDER_NODES' unset "$(sed -n 12p <<<"$out")"
 
 # --- 4. panthor render node -> mali-panthor -----------------------------
 root=$(new_root panthor)

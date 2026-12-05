@@ -105,7 +105,73 @@ done
 开机自启交给容器/Android 侧（Droidspaces 的启动命令、Termux:Boot、Magisk
 `service.d` 脚本），由它来执行这个看护脚本。
 
-## 7. 与手动启动的差异
+## 7. 排障：服务是 active (running) 但黑屏
+
+最典型的表现是 `systemctl status` 一切正常、journal 里也没有明显错误，
+但屏幕全黑。看 niri 的日志会发现：
+
+```
+ZINK: vkEnumeratePhysicalDevices failed (VK_ERROR_INITIALIZATION_FAILED)
+ZINK: failed to choose pdev
+egl: failed to create dri2 screen
+ERROR niri::backend::anland: anland: error initializing renderer: ...
+WARN  niri::handlers::layer_shell: no output for new layer surface, closing
+```
+
+链路是：渲染器初始化失败 → `AnlandBackend::init()` 直接 `return` →
+`add_output()` 不执行 → 零输出 → 黑屏。**没有输出**是判断依据。
+
+### 原因：补充组丢失
+
+容器通常用某个组来开放 GPU 节点：
+
+```
+crw-rw---- 1 root droidspaces-gpu 10, 287 /dev/mali0
+```
+
+交互 shell 里这个组是有的，但 systemd 用 `User=` 启动时只设置主组，
+补充组不会自动带上：
+
+```sh
+grep Groups /proc/$(pgrep -u <user> -x niri-anland)/status
+# Groups:            ← 空的，说明没有 droidspaces-gpu
+```
+
+进程打不开 `/dev/mali0`，PanVK 初始化失败，于是黑屏。
+
+### 修复
+
+```sh
+ls -l /dev/mali0          # 看设备属于哪个组
+sudo systemctl edit anland-niri@<user>
+```
+
+```ini
+[Service]
+SupplementaryGroups=droidspaces-gpu
+```
+
+```sh
+sudo systemctl restart anland-niri@<user>
+grep Groups /proc/$(pgrep -u <user> -x niri-anland)/status   # 应能看到该组
+```
+
+组名写错会让单元启动失败（systemd 要求组必须存在），所以按 `ls -l` 的实际
+组名填。不同容器的组名不同（`droidspaces-gpu`、`render`、`video`、`gpu` 等）。
+
+### 另一个相关点
+
+如果手动启动正常而服务不正常，还要确认 Vulkan ICD 变量。启动器会同时设置
+`VK_DRIVER_FILES`（新名）和 `VK_ICD_FILENAMES`（旧名），因为不同版本的
+Vulkan loader 认的名字不同：
+
+```sh
+tr '\0' '\n' < /proc/$(pgrep -u <user> -x niri-anland)/environ | grep VK_
+```
+
+两个都在才是对的。
+
+## 8. 与手动启动的差异
 
 - 环境变量不再继承你的交互 shell：`PATH`、`DISPLAY` 等都按单元定义来。
   启动器本身会 `unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET`，所以嵌套

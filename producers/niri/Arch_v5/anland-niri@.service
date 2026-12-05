@@ -12,6 +12,13 @@ StartLimitBurst=3
 [Service]
 Type=exec
 User=%i
+# systemd only applies the user's primary group here; supplementary groups that
+# a container grants (the GPU node is usually group-owned, e.g.
+# crw-rw---- root droidspaces-gpu) are not picked up, and the compositor then
+# cannot open /dev/mali0. Uncomment and set the group from `ls -l /dev/mali0`.
+# Without the group the renderer fails to initialise and the screen stays black
+# even though the unit reports active (running).
+#SupplementaryGroups=droidspaces-gpu
 # Wait (bounded) for the Anland display socket before launching. Kept as a
 # literal path because systemd expands $VAR in Exec lines; override the socket
 # by editing this unit, not with ${VAR:-default} syntax.
