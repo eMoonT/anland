@@ -39,4 +39,11 @@ export XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-wayland}
 # Java AWT: avoid blank windows under rootless Xwayland.
 export _JAVA_AWT_WM_NONREPARENTING=${_JAVA_AWT_WM_NONREPARENTING:-1}
 
+# Benchmarks such as vkmark auto-select XCB when DISPLAY is set, which then
+# fails with "DRI3 not available" on kbase (no render node). If this shell has
+# a Wayland compositor, point benchmarks at it explicitly.
+if [[ -S ${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/${WAYLAND_DISPLAY:-wayland-1} ]]; then
+    export WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-wayland-1}
+fi
+
 printf 'x11-wayland-env: applied native Wayland backends (GPU path on kbase).\n' >&2

@@ -124,6 +124,46 @@ producers/common/tests/x11-gpu-diagnose.sh
 检查 X server 进程、DRI3/Present 扩展、GLX renderer、设备节点、render node，
 并按 GPU profile 给出结论。
 
+
+## 5.1 常见报错：vkmark "DRI3 not available" / glXChooseFBConfig failed
+
+```
+DRI3 not available
+Error: glXChooseFBConfig() failed
+Error: Couldn't get GL visual config!
+```
+
+这不是 vkmark 的 bug，而是它选了 **xcb winsys**：vkmark 在 `DISPLAY` 存在时会
+优先探测 X11（`src/ws/xcb_window_system_plugin.cpp`），X11 路径要求 X server 提供
+DRI3 extension；kbase 上 Xwayland 没有 DRI3，于是失败。
+
+vkmark 自带 **Wayland winsys**（`src/ws/wayland_window_system_plugin.cpp`），
+直接走 PanVK 的 `VK_KHR_wayland_surface`，不经过 DRI3。用法：
+
+```sh
+# 在合成器会话里（WAYLAND_DISPLAY 已导出）
+vkmark --winsys wayland --present-mode mailbox
+
+# 或用仓库提供的包装脚本，它会清掉 DISPLAY 并校验 Wayland socket：
+producers/common/startup/vkmark-wayland.sh --present-mode mailbox
+```
+
+包装脚本确认 `$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY` 存在后才运行，避免选到不存在的
+socket。真机上 `vkmark --winsys wayland` 与
+`glmark2-es2-wayland` 走的是同一条 PanVK/Zink GPU 路径。
+
+同理，任何报 "DRI3 not available" 的 Vulkan/GL 工具，先看它有没有 Wayland 或
+headless 后端：
+
+```sh
+vkmark --winsys headless          # 无窗口，纯 Vulkan 计算/渲染管线
+glmark2-es2-wayland               # GL ES via Zink + PanVK
+vulkaninfo --summary              # 只查设备，不需要 WSI
+```
+
+纯 GLX 工具（glxinfo、部分只支持 X11 的基准）没有 Wayland 后端，只能软件渲染，
+无法在这套栈上得到 GPU 数据。
+
 ## 5. 建议
 
 - 需要 GPU 的应用：优先选 Wayland 后端（Godot、SDL2、GTK、Qt、Flatpak Blender）。
