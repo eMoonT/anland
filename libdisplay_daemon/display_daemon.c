@@ -11,6 +11,7 @@
 #include "display_daemon.h"
 #include "../common/protocol.h"
 #include "../common/socket_utils.h"
+#include "../common/framing.h"
 
 #define MAX_EVENTS 16
 /* Hello fd set: { buf_ready, fence, data, shm, audio }. The daemon only relays
@@ -60,17 +61,13 @@ static void clear_deposited_fds(daemon_ctx *ctx)
 
 static int send_ctrl(int fd, uint32_t type)
 {
-    struct ctrl_msg msg = { .type = type, .size = 0 };
-    return send_all(fd, &msg, sizeof(msg));
+    return frame_send(fd, type, NULL, 0, NULL, 0);
 }
 
 static int send_screen_info_msg(daemon_ctx *ctx, int fd)
 {
-    struct ctrl_msg hdr = { .type = CTRL_MSG_SCREEN_INFO, .size = sizeof(struct screen_info) };
-    uint8_t buf[sizeof(struct ctrl_msg) + sizeof(struct screen_info)];
-    memcpy(buf, &hdr, sizeof(hdr));
-    memcpy(buf + sizeof(hdr), &ctx->stored_screen, sizeof(ctx->stored_screen));
-    return send_all(fd, buf, sizeof(buf));
+    return frame_send(fd, CTRL_MSG_SCREEN_INFO, &ctx->stored_screen,
+                      sizeof(ctx->stored_screen), NULL, 0);
 }
 
 static void try_deliver_fds(daemon_ctx *ctx)
@@ -80,9 +77,8 @@ static void try_deliver_fds(daemon_ctx *ctx)
         return;
     }
 
-    struct ctrl_msg msg = { .type = CTRL_MSG_FDS_READY, .size = 0 };
-    if (send_fds(ctx->producer->ctrl_fd, &msg, sizeof(msg),
-                 ctx->deposited_fds, ctx->deposited_fd_count) < 0) {
+    if (frame_send(ctx->producer->ctrl_fd, CTRL_MSG_FDS_READY, NULL, 0,
+                   ctx->deposited_fds, ctx->deposited_fd_count) < 0) {
         fprintf(stderr, "daemon: failed to send fds to producer\n");
         ctx->producer_waiting_fds = true;
         return;
@@ -130,11 +126,11 @@ static void drop_client(daemon_ctx *ctx, struct client *c)
 
 static void handle_client_data(daemon_ctx *ctx, struct client *c)
 {
-    struct ctrl_msg hdr;
+    struct frame_hdr hdr;
     int fds[MAX_FDS];
     int fd_count = 0;
 
-    int n = recv_fds(c->ctrl_fd, &hdr, sizeof(hdr), fds, MAX_FDS, &fd_count);
+    int n = frame_recv_hdr(c->ctrl_fd, &hdr, fds, MAX_FDS, &fd_count);
     if (n <= 0) {
         drop_client(ctx, c);
         return;
@@ -142,7 +138,7 @@ static void handle_client_data(daemon_ctx *ctx, struct client *c)
 
     uint8_t payload[sizeof(struct screen_info)];
     if (hdr.size > 0) {
-        if (hdr.size > sizeof(payload) || recv_all(c->ctrl_fd, payload, hdr.size) < 0) {
+        if (hdr.size > sizeof(payload) || frame_recv_payload(c->ctrl_fd, payload, hdr.size) < 0) {
             drop_client(ctx, c);
             return;
         }
@@ -194,12 +190,12 @@ static void handle_new_connection(daemon_ctx *ctx, int listen_fd)
     if (client_fd < 0)
         return;
 
-    struct ctrl_msg hdr;
+    struct frame_hdr hdr;
     int fds[MAX_FDS];
     int fd_count = 0;
 
-    int n = recv_fds(client_fd, &hdr, sizeof(hdr), fds, MAX_FDS, &fd_count);
-    if (n < (int)sizeof(struct ctrl_msg)) {
+    int n = frame_recv_hdr(client_fd, &hdr, fds, MAX_FDS, &fd_count);
+    if (n < (int)sizeof(struct frame_hdr)) {
         close(client_fd);
         return;
     }
