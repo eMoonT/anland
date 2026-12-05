@@ -3150,6 +3150,15 @@ public class MainActivity extends Activity
     private boolean forwardKeyToLinux(KeyEvent event, boolean convertBackToEscape) {
         int evdev = KeyResolver.resolveEvdevCode(event.getKeyCode(), event.getScanCode(),
                 convertBackToEscape);
+        // Key tracing for bring-up: `logcat -s AnlandKey`. It logs every key the
+        // app actually receives, which is how to tell whether Android handed the
+        // key to anland at all (getevent sees the physical key either way).
+        Log.d("AnlandKey", String.format(
+                "action=%s keyCode=%d(%s) scanCode=%d evdev=%d device=%s",
+                event.getAction() == KeyEvent.ACTION_DOWN ? "DOWN" : "UP",
+                event.getKeyCode(), KeyEvent.keyCodeToString(event.getKeyCode()),
+                event.getScanCode(), evdev,
+                event.getDevice() != null ? event.getDevice().getName() : "?"));
         if (evdev < 0)
             return false;
         long key = KeyPresses.identity(event);

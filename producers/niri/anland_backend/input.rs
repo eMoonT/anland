@@ -941,6 +941,10 @@ pub fn translate(
 ) -> Option<smithay::backend::input::InputEvent<AnlandInputBackend>> {
     use smithay::backend::input::{ButtonState, InputEvent as I, KeyState};
 
+    if raw.type_ == ffi::INPUT_TYPE_KEY {
+        eprintln!("anland key: code={} action={}", raw.code, raw.action);
+    }
+
     if raw.type_ == ffi::INPUT_TYPE_TABLET_FRAME {
         backend.enqueue_tablet_frame(raw.tablet_previous, raw.tablet_current);
         return backend.pop_pending();
