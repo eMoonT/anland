@@ -3,7 +3,7 @@
 anland_inc = include_directories('.', 'common', 'libdisplay_producer')
 anland_public = static_library('gamescope-anland-public',
   'common/socket_utils.c',
-  'common/fdpass.c',
+  'common/fdpass.c framing.c',
   'libdisplay_producer/producer_session.c',
   'libdisplay_producer/producer_input.c',
   'libdisplay_producer/producer_output.c',
