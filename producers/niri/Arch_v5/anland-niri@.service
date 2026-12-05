@@ -1,0 +1,29 @@
+[Unit]
+Description=Anland niri compositor (%i)
+Documentation=https://github.com/SuperTurtleDev/anland
+# The Anland display socket is served by the Android-side consumer, so a
+# boot-time start can race it. Wait for the socket instead of failing fast.
+After=systemd-user-sessions.service
+# The launcher exits 1 when another compositor already owns the seat; stop
+# retrying instead of hammering it forever.
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=exec
+User=%i
+# Wait (bounded) for the Anland display socket before launching. Kept as a
+# literal path because systemd expands $VAR in Exec lines; override the socket
+# by editing this unit, not with ${VAR:-default} syntax.
+ExecStartPre=/usr/bin/timeout 60 /usr/bin/sh -c 'until [ -S /run/display.sock ]; do sleep 1; done'
+# startup.sh sets the GPU profile, XDG_RUNTIME_DIR and the Anland environment,
+# then execs the compositor. dbus-run-session gives the session a bus because
+# containers here usually have no logind to provide one.
+ExecStart=/usr/bin/dbus-run-session -- /usr/local/bin/anland-niri-start
+Restart=on-failure
+RestartSec=3
+# Let the compositor release the DRM/Anland resources before SIGKILL.
+TimeoutStopSec=15
+
+[Install]
+WantedBy=graphical.target
