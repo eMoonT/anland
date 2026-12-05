@@ -293,5 +293,26 @@ assert_eq 'gbm override 1: profile still mali-kbase' mali-kbase "$(sed -n 1p <<<
 assert_eq 'gbm override 1: flag' 1 "$(sed -n 2p <<<"$out")"
 assert_eq 'gbm override 1: no GBM device invented' unset "$(sed -n 3p <<<"$out")"
 
+# --- 11. empty ANLAND_GPU_ROOT must still probe (regression) -------------
+# On device the root is unset, i.e. empty; the probe cache once mistook
+# "empty root" for "already probed", so detection silently fell back to
+# software on Mali hardware. White-box: redirect the path helper at a
+# mock tree while the root itself stays empty.
+mockroot=$(new_root empty-root)
+mkdir -p "$mockroot/dev"
+: >"$mockroot/dev/mali0"
+out=$(
+    case_env
+    unset ANLAND_GPU_ROOT
+    # shellcheck source=/dev/null
+    . "$PROFILE_SH"
+    # The mock variable must not be called $root: _anland_gpu_probe declares
+    # a local $root, and bash's dynamic scoping would shadow ours with it.
+    # shellcheck disable=SC2317  # called indirectly by the sourced script
+    _anland_gpu_path() { printf '%s%s' "$mockroot" "$1"; }
+    anland_gpu_detect
+)
+assert_eq 'empty root still probes: mali-kbase' mali-kbase "$out"
+
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [[ $FAIL -eq 0 ]]
