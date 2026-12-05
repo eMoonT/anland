@@ -32,8 +32,12 @@ mutter_sources += [
   # contract as KWin; only the Cogl/Clutter translation above it is
   # Mutter-specific.
   'backends/anland/libdisplay_producer/anland_device.c',
-  'backends/anland/libdisplay_producer/display_producer.c',
+  'backends/anland/libdisplay_producer/producer_session.c',
+  'backends/anland/libdisplay_producer/producer_input.c',
+  'backends/anland/libdisplay_producer/producer_output.c',
+  'backends/anland/libdisplay_producer/producer_present.c',
   'backends/anland/common/socket_utils.c',
+  'backends/anland/common/fdpass.c',
   'backends/anland/libdisplay_producer/anland_scene.c',
   'backends/anland/libdisplay_producer/anland_scene_legacy.c',
   'backends/anland/libdisplay_producer/anland_pacing.c',

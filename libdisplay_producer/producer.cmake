@@ -14,7 +14,10 @@ function(anland_add_producer_target target kind)
     find_package(Threads REQUIRED)
     pkg_check_modules(ANLAND_PRODUCER_PW REQUIRED IMPORTED_TARGET libpipewire-0.3)
     add_library(${target} ${kind}
-        ${ANLAND_PRODUCER_SOURCE_DIR}/display_producer.c
+        ${ANLAND_PRODUCER_SOURCE_DIR}/producer_session.c
+        ${ANLAND_PRODUCER_SOURCE_DIR}/producer_input.c
+        ${ANLAND_PRODUCER_SOURCE_DIR}/producer_output.c
+        ${ANLAND_PRODUCER_SOURCE_DIR}/producer_present.c
         ${ANLAND_PRODUCER_SOURCE_DIR}/anland_audio.c
         ${ANLAND_PRODUCER_SOURCE_DIR}/anland_camera.c
         ${ANLAND_PRODUCER_SOURCE_DIR}/anland_device.c
