@@ -88,6 +88,7 @@ recipe, root = map(pathlib.Path, sys.argv[1:])
 h = hashlib.sha256((recipe / 'sources.json').read_bytes())
 for name in ('niri.patch', 'smithay.patch'):
     h.update((recipe / name).read_bytes())
+h.update((root / 'producers/niri/satellite/satellite.patch').read_bytes())
 for rel in ('producers/niri/anland_backend', 'libdisplay_producer', 'common'):
     folder = root / rel
     for p in sorted(folder.rglob('*')):
@@ -99,8 +100,12 @@ PY_IDENTITY
     for name in niri smithay satellite; do
         url=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["url"])' "$SCRIPT_DIR/sources.json" "$name") || die "source URL: $name"
         local patch=""
-        if [[ $name == niri || $name == smithay ]]; then
-            patch="$SCRIPT_DIR/$name.patch"
+        if [[ $name == niri || $name == smithay || $name == satellite ]]; then
+            if [[ $name == satellite ]]; then
+                patch="$ROOT/producers/niri/satellite/satellite.patch"
+            else
+                patch="$SCRIPT_DIR/$name.patch"
+            fi
             local patchsha
             patchsha=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["patches"][sys.argv[2]+".patch"])' "$SCRIPT_DIR/sources.json" "$name") || die "patch checksum: $name"
             printf '%s  %s\n' "$patchsha" "$patch" | sha256sum -c --status - || die "patch checksum: $name"

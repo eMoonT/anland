@@ -1,0 +1,71 @@
+--- a/src/server/mod.rs
++++ b/src/server/mod.rs
+@@ -99,6 +99,43 @@
+     u32::from(wenum).try_into().unwrap()
+ }
+ 
++/// Normalize the private modifier emitted by raw-FD DRI3 clients.
++///
++/// Termux:X11-style raw-DMA-buf presentation passes the private value
++/// `1274` (`0x4fa`) in DRI3 PixmapFromBuffers. It is not a valid DRM modifier,
++/// so the compositor rejects the buffer and the X11 window stays black. The
++/// underlying buffer is linear, so map it back to DRM_FORMAT_MOD_LINEAR.
++/// Other modifiers (native Wayland buffers, real ARM AFBC/QCOM values) are
++/// preserved unchanged.
++pub(crate) fn normalize_legacy_dmabuf_modifier(modifier: u64) -> u64 {
++    const LEGACY_RAW_FD_MODIFIER: u64 = 0x4fa;
++    const DRM_FORMAT_MOD_LINEAR: u64 = 0;
++
++    match modifier {
++        LEGACY_RAW_FD_MODIFIER => DRM_FORMAT_MOD_LINEAR,
++        modifier => modifier,
++    }
++}
++
++#[cfg(test)]
++mod dmabuf_modifier_tests {
++    use super::normalize_legacy_dmabuf_modifier;
++
++    #[test]
++    fn translates_legacy_raw_fd_modifier() {
++        assert_eq!(normalize_legacy_dmabuf_modifier(0x4fa), 0);
++        assert_eq!(normalize_legacy_dmabuf_modifier(1274), 0);
++    }
++
++    #[test]
++    fn preserves_standard_and_unknown_modifiers() {
++        for modifier in [0, 1, 0x0500_0000_0000_0001, 0x0800_0000_0000_0000, u64::MAX] {
++            assert_eq!(normalize_legacy_dmabuf_modifier(modifier), modifier);
++        }
++    }
++}
++
++
+ #[derive(Default, Debug)]
+ struct WindowAttributes {
+     accepts_input: bool,
+--- a/src/server/dispatch.rs
++++ b/src/server/dispatch.rs
+@@ -644,13 +644,20 @@
+                 modifier_hi,
+                 modifier_lo,
+             } => {
++                let original_modifier = (u64::from(modifier_hi) << 32) | u64::from(modifier_lo);
++                let modifier = super::normalize_legacy_dmabuf_modifier(original_modifier);
++                if modifier != original_modifier {
++                    log::info!(
++                        "normalizing legacy DRI3 dmabuf modifier 0x{original_modifier:x} to 0x{modifier:x}"
++                    );
++                }
+                 c_params.add(
+                     fd.as_fd(),
+                     plane_idx,
+                     offset,
+                     stride,
+-                    modifier_hi,
+-                    modifier_lo,
++                    (modifier >> 32) as u32,
++                    modifier as u32,
+                 );
+             }
+             Destroy => {
