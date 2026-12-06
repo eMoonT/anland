@@ -16,6 +16,15 @@ server); use `producers/common/startup/chrome-wayland.sh` for Chromium.
 
 ## Usage
 
+Prebuilt: the xwayland-kbase repo's CI builds the .deb on an arm64
+runner and attaches it to its GitHub Releases. On the device:
+
+```sh
+./build.sh --download       # fetch + install the released .deb
+```
+
+Or build from the pinned source yourself:
+
 ```sh
 ./build.sh --check          # tools + build dependencies
 ./build.sh --build          # fetch (pinned tarball), compile, stage
