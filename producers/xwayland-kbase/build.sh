@@ -9,9 +9,10 @@
 #   ./build.sh --build       fetch + compile + stage (default)
 #   ./build.sh --install     build, then install the staged tree (root)
 #   ./build.sh --package deb build, then produce a .deb of the staged tree
-#   ./build.sh --download    fetch the CI-built .deb from the
-#                            xwayland-kbase repo's Releases and install
-#                            it (no local build; needs root for dpkg)
+#   ./build.sh --download    fetch the CI-built package (.deb, or the
+#                            Arch .pkg.tar.zst when pacman is present)
+#                            from the xwayland-kbase repo's Releases and
+#                            install it (no local build; needs root)
 #   ./build.sh --clean       remove the source and staging trees
 #   ./build.sh --dry-run     print what would run, build nothing
 #
@@ -171,23 +172,30 @@ EOF
 }
 
 do_download() {
-    local deb=anland-xwayland-kbase_${VERSION}_arm64.deb
-    local url=https://github.com/eMoonT/xwayland-kbase/releases/download/$XWL_RELEASE/$deb
-    log "fetching $url"
-    if [[ $DRY_RUN == 0 ]]; then
-        curl -fSL --retry 3 -C - -o "$HERE/$deb" "$url"
+    local base=https://github.com/eMoonT/xwayland-kbase/releases/download/$XWL_RELEASE
+    if command -v pacman >/dev/null 2>&1 && ! command -v dpkg >/dev/null 2>&1; then
+        local pkg=anland-xwayland-kbase-${VERSION}-1-aarch64.pkg.tar.zst
+        log "fetching $base/$pkg"
+        [[ $DRY_RUN == 1 ]] && return
+        curl -fSL --retry 3 -C - -o "$HERE/$pkg" "$base/$pkg"
+        pacman -U --noconfirm "$HERE/$pkg"
+    else
+        local deb=anland-xwayland-kbase_${VERSION}_arm64.deb
+        log "fetching $base/$deb"
+        [[ $DRY_RUN == 1 ]] && return
+        curl -fSL --retry 3 -C - -o "$HERE/$deb" "$base/$deb"
         if command -v dpkg >/dev/null 2>&1; then
             dpkg -i "$HERE/$deb"
         else
-            # No dpkg (e.g. Arch): unpack the tree into PREFIX by hand.
+            # No package manager route: unpack the tree into PREFIX.
             local tmp
             tmp=$(mktemp -d)
             (cd "$tmp" && ar x "$HERE/$deb" && tar xzf data.tar.gz)
             cp -a "$tmp"/. "$PREFIX"/
             rm -rf "$tmp"
         fi
-        log "installed the $XWL_RELEASE package"
     fi
+    log "installed the $XWL_RELEASE package"
 }
 
 case $MODE in
