@@ -1,0 +1,31 @@
+# PKGBUILD — package the xwayland-kbase build staged by ../build.sh.
+#
+# Run ../build.sh --build first; it stages the install tree into
+# ../stage. This PKGBUILD copies that tree into the package, following
+# the same "package the staged build" pattern as the other producers.
+pkgname=anland-xwayland-kbase
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Xwayland with DRI3 dma-buf passthrough for Mali kbase (Anland, Dimensity/Mali-G925)'
+arch=('aarch64')
+url='https://github.com/eMoonT/xwayland-kbase'
+license=('MIT')
+options=('!strip' '!debug')
+# Runtime libraries of the patched server. The private libwayland the
+# build bundles (for distros whose wayland is too old) ships inside the
+# package under deps/lib and is found via the launcher's
+# LD_LIBRARY_PATH, so it is not listed here.
+depends=(glibc libxkbfile libxfont2 libxcvt libxshmfence libxau libxdmcp libfontenc pixman libdrm wayland)
+source=()
+sha256sums=()
+
+package() {
+    local stage="$startdir/../stage"
+    if [[ ! -x $stage/lib/anland/xwayland-kbase/Xwayland.bin ]]; then
+        error 'staged build not found; run ../build.sh --build first'
+        return 1
+    fi
+    cp -a "$stage"/. "$pkgdir"/
+    chmod 755 "$pkgdir/usr/lib/anland/xwayland-kbase/bin/Xwayland" \
+              "$pkgdir/usr/lib/anland/xwayland-kbase/Xwayland.bin"
+}
