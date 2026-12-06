@@ -171,6 +171,23 @@ EOF
     fi
 }
 
+# Install a local Arch package file. The release packages are unsigned
+# and a stock pacman.conf requires signatures for local files, so go
+# through a throwaway config copy with LocalFileSigLevel = Optional;
+# the system /etc/pacman.conf is never touched (same approach as
+# producers/niri/Arch_v5/build.sh).
+pacman_install_local() {
+    local pkg=$1 cfg rc=0
+    cfg=$(mktemp)
+    cp /etc/pacman.conf "$cfg"
+    sed -i 's/^#\?LocalFileSigLevel.*/LocalFileSigLevel = Optional/' "$cfg"
+    grep -q '^LocalFileSigLevel' "$cfg" || \
+        printf '\n[options]\nLocalFileSigLevel = Optional\n' >>"$cfg"
+    pacman --config "$cfg" -U --noconfirm "$pkg" || rc=$?
+    rm -f "$cfg"
+    return $rc
+}
+
 do_download() {
     local base=https://github.com/eMoonT/xwayland-kbase/releases/download/$XWL_RELEASE
     if command -v pacman >/dev/null 2>&1 && ! command -v dpkg >/dev/null 2>&1; then
@@ -178,7 +195,7 @@ do_download() {
         log "fetching $base/$pkg"
         [[ $DRY_RUN == 1 ]] && return
         curl -fSL --retry 3 -C - -o "$HERE/$pkg" "$base/$pkg"
-        pacman -U --noconfirm "$HERE/$pkg"
+        pacman_install_local "$HERE/$pkg"
     else
         local deb=anland-xwayland-kbase_${VERSION}_arm64.deb
         log "fetching $base/$deb"
