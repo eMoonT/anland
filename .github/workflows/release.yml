@@ -33,3 +33,4 @@ jobs:
           files: |
             anland-v5/anland-v5.apk
             anland-daemon.zip
+            anland-xwayland-kbase/*.deb
