@@ -87,9 +87,8 @@ Vulkan ──► PanVK 原生 WSI (Wayland) ──────► /dev/mali0
 拉 xwayland-kbase 仓库的发行包，省一次 xserver 编译）、
 `--extras/--no-extras`、`--skip mesa,xwayland,compositor,system,extras`。
 
-装后配置由脚本直接完成：把当前用户加入 `/dev/mali0` 的属组、Arch 上补
-`vulkan-swraster` 软件回退、把环境变量写入 `/etc/profile.d/anland-kbase.sh`
-并在结尾打印。`--extras` 额外安装 niri 的 systemd 单元（按
+装后配置由脚本直接完成：把当前用户加入 `/dev/mali0` 的属组、
+把环境变量写入 `/etc/profile.d/anland-kbase.sh` 并在结尾打印。`--extras` 额外安装 niri 的 systemd 单元（按
 `doc/Systemd-Startup.md` 的装法，并把单元里的 `SupplementaryGroups` 按
 `/dev/mali0` 的属组直接填好——systemd 只带主组，不填则服务里打不开
 GPU 节点、黑屏但单元显示 running）与 Chromium 的 PanVK 参数
@@ -140,9 +139,10 @@ sudo pacman -S --needed meson ninja pkgconf git python-mako python-yaml \
     libdrm libxkbcommon
 ```
 
-编译与安装命令与 Debian 相同。软件 Vulkan 回退在 Arch 上单独装
-`vulkan-swraster` 包即可，只带回 lvp 一个 ICD，不会像 Debian 重装
-mesa-vulkan-drivers 那样把发行版 ICD 全带回来。
+编译与安装命令与 Debian 相同。注意 Arch 上没有独立的软件 Vulkan
+包：lvp 只随 stock `mesa` 包提供，而 stock mesa 不能装——会覆盖 fork
+的 EGL/Gallium 并带回发行版 ICD。所以装完 fork 后软件档位保持
+不可用，与第 1 节的已知限制一致。
 
 ### 编译与安装
 
