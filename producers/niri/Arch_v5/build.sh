@@ -8,8 +8,9 @@
 # Niri and Smithay are fetched from their current upstream default branches.
 # NIRI_PATCH and XWAYLAND_PATCH override the integration patches.
 # BUILD_XWAYLAND=0 explicitly skips rebuilding an already patched Xwayland.
-# Builds do not install compositor packages by default. ANLAND_INSTALL=1 opts
-# into installation; INSTALL remains supported as an explicit legacy override.
+# Builds install the compositor packages by default. ANLAND_INSTALL=0
+# skips installation; INSTALL remains supported as an explicit legacy
+# override.
 #
 set -euo pipefail
 
@@ -25,7 +26,7 @@ die()  { printf '\033[1;31m[error] %s\033[0m\n' "$*" >&2; exit 1; }
 for arg in "$@"; do
     case "$arg" in
         --nocheck|--noconfirm|--log|--nosign|--needed|--force|--syncdeps|--clean|--cleanbuild|-f|-s|-c|-C) ;;
-        *) die "Unsupported makepkg option: $arg (use ANLAND_INSTALL=1 to install)" ;;
+        *) die "Unsupported makepkg option: $arg (use ANLAND_INSTALL=0 to skip installation)" ;;
     esac
 done
 [[ "${JOBS:-$(nproc)}" =~ ^[1-9][0-9]*$ ]] || die 'JOBS must be a positive integer'
@@ -94,7 +95,7 @@ export ANLAND_NIRI_CARGO_HOME="${ANLAND_NIRI_CARGO_HOME:-$WORKDIR/cargo}"
 export ANLAND_NIRI_TARGET_DIR="${ANLAND_NIRI_TARGET_DIR:-$WORKDIR/target}"
 BUILD_XWAYLAND="${BUILD_XWAYLAND:-1}"
 [[ "$BUILD_XWAYLAND" == 0 || "$BUILD_XWAYLAND" == 1 ]] || die 'BUILD_XWAYLAND must be 0 or 1'
-INSTALL="${ANLAND_INSTALL:-${INSTALL:-0}}"
+INSTALL="${ANLAND_INSTALL:-${INSTALL:-1}}"
 [[ "$INSTALL" == '0' || "$INSTALL" == '1' ]] || die 'INSTALL must be 0 or 1'
 MAKEPKG_ARGS=(-C -f -s --clean)
 [[ ${ANLAND_OFFLINE:-0} != 1 ]] || MAKEPKG_ARGS+=(--holdver)
