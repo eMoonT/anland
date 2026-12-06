@@ -1,0 +1,19 @@
+# panvk-flags — Chromium flags for the mali-kbase (PanVK) stack.
+#
+# Install (Debian): copy this file to /etc/chromium.d/panvk-flags.
+# Debian's chromium launcher sources every file in /etc/chromium.d/ and
+# appends $CHROMIUM_FLAGS, so a plain `chromium` picks these up with no
+# arguments. Remove the file to revert.
+#
+# Why these flags (verified 2026-12-06, Dimensity 9400+ / Mali-G925):
+#   * X11 mode loses the PanVK device within seconds (zink DEVICE LOST)
+#     and the default Wayland gl-egl backend cannot acquire an EGL
+#     display from the fork EGL. ANGLE's Vulkan backend talks to PanVK
+#     directly and is the configuration where WebGL actually activates.
+#   * --ignore-gpu-blocklist overrides the "GPU blocked" verdict that
+#     the GL-path crashes persist into the profile.
+#   * --no-sandbox: the Chromium sandbox cannot initialise inside the
+#     anland container.
+# chrome-wayland.sh in this directory applies the same GPU flags for
+# one-off launches without touching /etc.
+CHROMIUM_FLAGS="$CHROMIUM_FLAGS --ozone-platform=wayland --use-gl=angle --use-angle=vulkan --enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan --ignore-gpu-blocklist --no-sandbox"
