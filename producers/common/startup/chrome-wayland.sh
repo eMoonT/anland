@@ -4,8 +4,15 @@
 #
 # On mali-kbase there is no DRM render node, so Xwayland offers no DRI3 and
 # Chromium launched against X11 prints "DRI3 not available" and composites in
-# software. Chromium has a native Wayland backend, which drives PanVK (through
-# Zink for GL) directly and never touches DRI3.
+# software. Chromium has a native Wayland backend, which never touches DRI3.
+#
+# The GL paths do not survive on this stack (verified 2026-12-06,
+# Dimensity 9400+ / Mali-G925): against X11 the GPU process loses the
+# PanVK device within seconds (zink DEVICE LOST); on Wayland the default
+# ANGLE gl-egl backend cannot even acquire an EGL display from the fork
+# EGL ("Failed to get system egl display"). What works is ANGLE's Vulkan
+# backend: it creates a Vulkan device on PanVK directly and presents
+# through the native Wayland WSI, bypassing EGL and Zink entirely.
 #
 # Usage:
 #   chrome-wayland.sh [chromium options...]
@@ -38,11 +45,18 @@ if [[ -n $_gpu_lib ]]; then
 fi
 unset _gpu_lib _cand
 
-# --ozone-platform=wayland is the part that matters: it selects the Wayland
-# backend instead of X11. The other two enable server-side decorations and the
-# Wayland input-method protocol.
+# --ozone-platform=wayland selects the Wayland backend instead of X11.
+# --use-angle=vulkan plus the Vulkan features switch ANGLE to its Vulkan
+# backend on PanVK (see the header note); WaylandWindowDecorations enables
+# server-side decorations and --enable-wayland-ime the Wayland
+# input-method protocol. --ignore-gpu-blocklist is needed because the
+# GPU-process crashes from the broken GL paths persist a "GPU blocked"
+# verdict in the profile, which would keep WebGL disabled even here.
 exec "${CHROME_BIN:-chromium}" \
     --ozone-platform=wayland \
-    --enable-features=WaylandWindowDecorations \
+    --use-gl=angle \
+    --use-angle=vulkan \
+    --enable-features=WaylandWindowDecorations,Vulkan,VulkanFromANGLE,DefaultANGLEVulkan \
     --enable-wayland-ime \
+    --ignore-gpu-blocklist \
     "$@"
