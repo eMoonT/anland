@@ -1,0 +1,492 @@
+#!/usr/bin/env bash
+#
+# install.sh — one-click installer for the anland Dimensity / Mali stack.
+#
+# It detects the distribution, lets you pick a compositor from
+# producers/<compositor>/<Distro>_v5, installs the build dependencies,
+# builds and installs mesa-kbase, xwayland-kbase and the compositor,
+# then does the system setup the pieces need afterwards:
+#
+#   * adds your user to the group that owns /dev/mali0 (PanVK cannot
+#     open the GPU node without it),
+#   * writes the kbase environment (PANVK_KBASE_DEVICE +
+#     PAN_KMOD_RESTRICT_TO_BACKENDS and friends) to
+#     /etc/profile.d/anland-kbase.sh and prints it,
+#   * optionally installs the extras: the niri systemd unit (with
+#     SupplementaryGroups pre-filled from /dev/mali0) and the Chromium
+#     PanVK flags snippet.
+#
+# Every step is announced as [n/m] with its own log file under
+# ~/.cache/anland-install/logs/; build output streams to the terminal
+# so compiler progress stays visible.
+#
+# Usage:
+#   ./install.sh                     interactive (menus + confirmations)
+#   ./install.sh --yes               non-interactive, accept the defaults
+#   ./install.sh --compositor niri --xwayland download --extras
+#   ./install.sh --skip compositor   skip a component (mesa, xwayland,
+#                                    compositor, system, extras)
+#   ./install.sh --dry-run           print the plan, change nothing
+#
+# Environment:
+#   JOBS   parallel build jobs (default 4; the device is memory-tight)
+#
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+LOGDIR=${ANLAND_INSTALL_LOGDIR:-$HOME/.cache/anland-install/logs}
+JOBS=${JOBS:-4}
+ASSUME_YES=0
+DRY_RUN=0
+COMPOSITOR=
+XWAYLAND_MODE=download
+WITH_EXTRAS=
+SKIP_LIST=
+
+log() { printf 'anland-install: %s\n' "$*"; }
+die() { printf 'anland-install: %s\n' "$*" >&2; exit 1; }
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --yes) ASSUME_YES=1 ;;
+        --dry-run) DRY_RUN=1 ;;
+        --compositor) COMPOSITOR=${2:?--compositor needs a name}; shift ;;
+        --xwayland) XWAYLAND_MODE=${2:?--xwayland needs download or build}; shift ;;
+        --extras) WITH_EXTRAS=1 ;;
+        --no-extras) WITH_EXTRAS=0 ;;
+        --skip) SKIP_LIST=${2:?--skip needs a comma list}; shift ;;
+        *) die "unknown option: $1 (see the header of this script)" ;;
+    esac
+    shift
+done
+
+[[ $XWAYLAND_MODE == download || $XWAYLAND_MODE == build ]] ||
+    die "--xwayland must be 'download' or 'build'"
+[[ $(id -u) != 0 ]] ||
+    die 'run as your normal user, not root; the script uses sudo where needed'
+command -v sudo >/dev/null 2>&1 || die 'sudo not found'
+
+skipped() {
+    case ,$SKIP_LIST, in
+        *,"$1",*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+confirm() {
+    # confirm "question" — true when --yes or the user answers y/yes/empty.
+    [[ $ASSUME_YES == 1 ]] && return 0
+    local reply
+    printf '%s [Y/n] ' "$1"
+    read -r reply || reply=
+    case $reply in
+        '' | y | Y | yes | YES) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# ---------------------------------------------------------------- distro
+
+DISTRO_ID=
+DISTRO_VARIANT=
+PKG=
+
+detect_distro() {
+    [[ -r /etc/os-release ]] || die 'cannot read /etc/os-release'
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    DISTRO_ID=${ID:-}
+    case $DISTRO_ID in
+        arch | archarm)
+            DISTRO_VARIANT=Arch_v5
+            PKG=pacman
+            ;;
+        debian)
+            DISTRO_VARIANT="Debian${VERSION_ID%%.*}_v5"
+            PKG=apt
+            ;;
+        ubuntu)
+            DISTRO_VARIANT="Ubuntu${VERSION_ID//./}_v5"
+            PKG=apt
+            ;;
+        fedora)
+            DISTRO_VARIANT="Fedora${VERSION_ID%%.*}_v5"
+            PKG=dnf
+            ;;
+        *) die "unsupported distribution: ${PRETTY_NAME:-$DISTRO_ID}" ;;
+    esac
+    log "distribution: ${PRETTY_NAME:-$DISTRO_ID} -> producers variant $DISTRO_VARIANT (package manager: $PKG)"
+}
+
+pkg_install() {
+    # pkg_install pkg... — install packages with the distro manager.
+    [[ $# -gt 0 ]] || return 0
+    log "installing packages: $*"
+    local -a cmd
+    case $PKG in
+        apt) cmd=(sudo apt-get install -y "$@") ;;
+        pacman) cmd=(sudo pacman -S --needed --noconfirm "$@") ;;
+        dnf) cmd=(sudo dnf install -y "$@") ;;
+    esac
+    if [[ $DRY_RUN == 1 ]]; then
+        printf '+ %s\n' "${cmd[*]}"
+        return 0
+    fi
+    "${cmd[@]}"
+}
+
+pkg_refresh() {
+    [[ $DRY_RUN == 1 ]] && return 0
+    case $PKG in
+        apt) sudo apt-get update ;;
+        pacman) sudo pacman -Sy --noconfirm || log 'warning: pacman -Sy failed; continuing with the existing sync databases' ;;
+        dnf) : ;;
+    esac
+}
+
+# ------------------------------------------------------------ components
+
+list_compositors() {
+    local d name
+    for d in "$ROOT"/producers/*/; do
+        name=$(basename "$d")
+        case $name in
+            common | mesa-kbase | xwayland-kbase) continue ;;
+        esac
+        [[ -f $d$DISTRO_VARIANT/build.sh ]] && printf '%s\n' "$name"
+    done
+}
+
+choose_compositor() {
+    local -a options=()
+    local c
+    while IFS= read -r c; do
+        options+=("$c")
+    done < <(list_compositors)
+    [[ ${#options[@]} -gt 0 ]] ||
+        die "no compositor under producers/ ships a $DISTRO_VARIANT variant"
+    if [[ -n $COMPOSITOR ]]; then
+        local known=0 o
+        for o in "${options[@]}"; do
+            [[ $o == "$COMPOSITOR" ]] && known=1
+        done
+        [[ $known == 1 ]] ||
+            die "compositor '$COMPOSITOR' has no $DISTRO_VARIANT variant (available: ${options[*]})"
+        return 0
+    fi
+    if [[ $ASSUME_YES == 1 || ! -t 0 ]]; then
+        COMPOSITOR=niri
+        local o
+        for o in "${options[@]}"; do
+            [[ $o == niri ]] && return 0
+        done
+        COMPOSITOR=${options[0]}
+        return 0
+    fi
+    printf 'Choose a compositor for %s:\n' "$DISTRO_VARIANT" >&2
+    local i
+    for i in "${!options[@]}"; do
+        printf '  %d) %s\n' "$((i + 1))" "${options[$i]}" >&2
+    done
+    local choice
+    printf 'Number [1]: '
+    read -r choice || choice=
+    case $choice in
+        '' ) choice=1 ;;
+    esac
+    if ! [[ $choice =~ ^[0-9]+$ ]] || ((choice < 1 || choice > ${#options[@]})); then
+        die "invalid choice: $choice"
+    fi
+    COMPOSITOR=${options[$((choice - 1))]}
+}
+
+mesa_deps() {
+    case $PKG in
+        apt)
+            local -a pkgs=(meson ninja-build pkg-config git python3-mako
+                python3-yaml llvm-dev libclang-dev libwayland-dev
+                wayland-protocols libdrm-dev libxkbcommon-dev)
+            # The SPIR-V translator dev package is versioned on Debian
+            # (libllvmspirvlib-19-dev on 13); pick the newest offered.
+            local spirv
+            spirv=$(apt-cache search --names-only '^libllvmspirvlib-[0-9]+-dev$' 2>/dev/null | sort -V | tail -n 1 | cut -d' ' -f1)
+            if [[ -n $spirv ]]; then
+                pkgs+=("$spirv")
+            else
+                log 'warning: no libllvmspirvlib-*-dev found; mesa --check will say if that matters'
+            fi
+            pkg_install "${pkgs[@]}"
+            if [[ $DRY_RUN == 0 ]]; then
+                sudo apt-get build-dep -y mesa ||
+                    log 'warning: apt-get build-dep mesa failed (deb-src missing?); continuing with the explicit list'
+            fi
+            ;;
+        pacman)
+            pkg_install meson ninja pkgconf git python-mako python-yaml \
+                llvm clang spirv-llvm-translator wayland wayland-protocols \
+                libdrm libxkbcommon
+            ;;
+        dnf)
+            pkg_install meson ninja pkgconf git python3-mako python3-pyyaml \
+                llvm-devel clang-devel wayland-devel libdrm-devel \
+                libxkbcommon-devel
+            ;;
+    esac
+}
+
+xwayland_deps() {
+    case $PKG in
+        apt)
+            pkg_install build-essential meson ninja-build pkg-config \
+                libdrm-dev libxkbfile-dev libxfont-dev libxcvt-dev \
+                libxshmfence-dev libpixman-1-dev libwayland-dev \
+                x11proto-dev mesa-common-dev
+            ;;
+        pacman)
+            pkg_install base-devel meson ninja pkgconf libdrm libxkbfile \
+                libxfont2 libxcvt libxshmfence pixman wayland xorgproto mesa
+            ;;
+        dnf)
+            pkg_install meson ninja pkgconf libdrm-devel libxkbfile-devel \
+                libXfont2-devel libxcvt-devel libxshmfence-devel \
+                pixman-devel wayland-devel xorg-x11-proto-devel
+            ;;
+    esac
+}
+
+# ---------------------------------------------------------------- steps
+
+STEP_NO=0
+STEP_TOTAL=0
+STEP_T0=0
+
+step_begin() {
+    STEP_NO=$((STEP_NO + 1))
+    STEP_T0=$SECONDS
+    printf '\n==> [%d/%d] %s\n' "$STEP_NO" "$STEP_TOTAL" "$1"
+}
+
+step_end() {
+    printf '==> [%d/%d] done in %ds\n' "$STEP_NO" "$STEP_TOTAL" "$((SECONDS - STEP_T0))"
+}
+
+run_logged() {
+    # run_logged <logname> <cmd...> — stream output and keep a log file.
+    local name=$1
+    shift
+    mkdir -p "$LOGDIR"
+    local logfile=$LOGDIR/$name.log
+    printf '+ %s (log: %s)\n' "$*" "$logfile"
+    if [[ $DRY_RUN == 1 ]]; then
+        return 0
+    fi
+    "$@" 2>&1 | tee -a "$logfile"
+}
+
+step_mesa() {
+    step_begin 'mesa-kbase: dependencies'
+    mesa_deps
+    step_end
+    step_begin 'mesa-kbase: build + install (PanVK kbase Mesa into /usr)'
+    run_logged mesa sudo env JOBS="$JOBS" bash "$ROOT/producers/mesa-kbase/build.sh" --install
+    step_end
+}
+
+step_xwayland() {
+    if [[ $XWAYLAND_MODE == build ]]; then
+        step_begin 'xwayland-kbase: dependencies'
+        xwayland_deps
+        step_end
+        step_begin 'xwayland-kbase: build + install from source'
+        run_logged xwayland sudo bash "$ROOT/producers/xwayland-kbase/build.sh" --install
+    else
+        step_begin 'xwayland-kbase: download the release package + install'
+        run_logged xwayland sudo bash "$ROOT/producers/xwayland-kbase/build.sh" --download
+    fi
+    step_end
+}
+
+step_compositor() {
+    step_begin "$COMPOSITOR ($DISTRO_VARIANT): build + install (its build.sh installs its own dependencies)"
+    run_logged compositor env ANLAND_INSTALL=1 JOBS="$JOBS" \
+        bash "$ROOT/producers/$COMPOSITOR/$DISTRO_VARIANT/build.sh"
+    step_end
+}
+
+GPU_GROUP=
+
+step_system() {
+    step_begin 'system setup: GPU group, software fallback, environment file'
+    if [[ -e /dev/mali0 ]]; then
+        GPU_GROUP=$(stat -c %G /dev/mali0)
+        if [[ $GPU_GROUP != root ]]; then
+            if id -nG "$USER" | grep -qw "$GPU_GROUP"; then
+                log "user $USER is already in group $GPU_GROUP"
+            elif [[ $DRY_RUN == 1 ]]; then
+                printf '+ usermod -aG %s %s\n' "$GPU_GROUP" "$USER"
+            else
+                sudo usermod -aG "$GPU_GROUP" "$USER"
+                log "added $USER to group $GPU_GROUP — log out/in (or restart the container) before starting the compositor; group membership only applies to new sessions"
+            fi
+        fi
+        # Software-profile fallback ICD. Only safe on Arch: on Debian,
+        # reinstalling mesa-vulkan-drivers restores every distro ICD and
+        # breaks the kbase-only isolation the GPU profile relies on.
+        if [[ $PKG == pacman && ! -e /usr/share/vulkan/icd.d/lvp_icd.aarch64.json ]]; then
+            pkg_install vulkan-swraster
+        fi
+        write_env_file
+    else
+        log 'warning: /dev/mali0 not present; skipping GPU group and kbase environment setup'
+    fi
+    step_end
+}
+
+write_env_file() {
+    local file=/etc/profile.d/anland-kbase.sh
+    log "environment file: $file"
+    if [[ $DRY_RUN == 1 ]]; then
+        printf '+ write %s\n' "$file"
+        return 0
+    fi
+    local xwl_path=
+    # shellcheck disable=SC2016 # the $PATH is literal text for the profile file
+    [[ -d /usr/lib/anland/xwayland-kbase/bin ]] &&
+        xwl_path='export PATH=/usr/lib/anland/xwayland-kbase/bin:$PATH'
+    sudo tee "$file" >/dev/null <<EOF
+# anland kbase GPU stack — written by install.sh.
+# PANVK_KBASE_DEVICE alone makes instance creation fail: the fork's
+# device selection requires PAN_KMOD_RESTRICT_TO_BACKENDS=kbase next
+# to it (panvk_kbase_select_device), so the two always go together.
+export PANVK_KBASE_DEVICE=/dev/mali0
+export PAN_KMOD_RESTRICT_TO_BACKENDS=kbase
+export PANVK_KBASE_DRI3=raw
+export PANVK_KBASE_WSI_NATIVE=1
+$xwl_path
+EOF
+}
+
+step_extras() {
+    step_begin 'extras: niri systemd unit, Chromium flags'
+    if [[ $COMPOSITOR == niri ]]; then
+        install_niri_systemd
+    fi
+    install_chromium_flags
+    step_end
+}
+
+install_niri_systemd() {
+    local variant_dir=$ROOT/producers/niri/$DISTRO_VARIANT
+    local unit_src=$ROOT/producers/niri/Arch_v5/anland-niri@.service
+    [[ -f $variant_dir/startup.sh && -f $unit_src ]] || {
+        log 'niri systemd extra not available for this variant; skipped'
+        return 0
+    }
+    if [[ $DRY_RUN == 1 ]]; then
+        printf '+ install anland-niri-start, gpu-profile.sh and the anland-niri@ unit\n'
+        return 0
+    fi
+    sudo install -Dm755 "$variant_dir/startup.sh" /usr/local/bin/anland-niri-start
+    sudo install -Dm644 "$ROOT/producers/common/startup/gpu-profile.sh" /usr/lib/anland/gpu-profile.sh
+    sudo install -Dm644 "$unit_src" /etc/systemd/system/anland-niri@.service
+    # The shipped unit leaves SupplementaryGroups commented out on
+    # purpose; fill it in from the GPU node so the service can actually
+    # open /dev/mali0 (systemd only applies the primary group otherwise).
+    if [[ -n $GPU_GROUP && $GPU_GROUP != root ]]; then
+        sudo sed -i "s/^#SupplementaryGroups=.*/SupplementaryGroups=$GPU_GROUP/" \
+            /etc/systemd/system/anland-niri@.service
+        log "unit SupplementaryGroups set to $GPU_GROUP"
+    fi
+    sudo systemctl daemon-reload || log 'warning: systemctl daemon-reload failed (systemd not PID 1 in this container?)'
+    log "start it with: sudo systemctl enable --now anland-niri@$USER.service"
+}
+
+install_chromium_flags() {
+    local src=$ROOT/producers/common/startup/chromium-panvk-flags
+    [[ -f $src ]] || return 0
+    if [[ $DRY_RUN == 1 ]]; then
+        printf '+ install chromium-panvk-flags to /etc/chromium.d/99-anland-panvk-flags\n'
+        return 0
+    fi
+    sudo install -Dm644 "$src" /etc/chromium.d/99-anland-panvk-flags
+    log 'Chromium PanVK flags installed to /etc/chromium.d/99-anland-panvk-flags (Wayland + ANGLE Vulkan; a plain chromium launch picks them up)'
+    if [[ -f $ROOT/producers/common/startup/chrome-wayland.sh ]]; then
+        sudo install -Dm755 "$ROOT/producers/common/startup/chrome-wayland.sh" /usr/local/bin/chrome-wayland
+        log 'chrome-wayland launcher installed to /usr/local/bin/chrome-wayland'
+    fi
+}
+
+print_summary() {
+    printf '\n===== summary =====\n'
+    printf 'distribution : %s (%s)\n' "${PRETTY_NAME:-$DISTRO_ID}" "$DISTRO_VARIANT"
+    skipped mesa || printf 'mesa-kbase   : installed (ICD: /usr/share/vulkan/icd.d/panfrost_kbase_icd.aarch64.json)\n'
+    skipped xwayland || printf 'xwayland     : installed (%s) under /usr/lib/anland/xwayland-kbase\n' "$XWAYLAND_MODE"
+    skipped compositor || printf 'compositor   : %s (%s)\n' "$COMPOSITOR" "$DISTRO_VARIANT"
+    printf 'logs         : %s\n' "$LOGDIR"
+    if [[ -e /dev/mali0 ]]; then
+        cat <<'EOF'
+
+Environment for the GPU stack (also in /etc/profile.d/anland-kbase.sh
+for login shells — export them by hand in non-login shells):
+  export PANVK_KBASE_DEVICE=/dev/mali0
+  export PAN_KMOD_RESTRICT_TO_BACKENDS=kbase
+  export PANVK_KBASE_DRI3=raw
+  export PANVK_KBASE_WSI_NATIVE=1
+  export PATH=/usr/lib/anland/xwayland-kbase/bin:$PATH
+
+Verify with:
+  vulkaninfo --summary | grep deviceName     # expect the Mali GPU
+  xdpyinfo -display :0 | grep DRI3            # after the compositor starts
+EOF
+    fi
+    if [[ -n $GPU_GROUP && $GPU_GROUP != root ]] &&
+        ! id -nG "$USER" | grep -qw "$GPU_GROUP"; then
+        printf '\nNOTE: you were added to group %s during this run; log out and back in before starting the compositor.\n' "$GPU_GROUP"
+    fi
+}
+
+main() {
+    detect_distro
+    skipped compositor || choose_compositor
+
+    STEP_TOTAL=0
+    skipped mesa || STEP_TOTAL=$((STEP_TOTAL + 2))
+    if ! skipped xwayland; then
+        if [[ $XWAYLAND_MODE == build ]]; then
+            STEP_TOTAL=$((STEP_TOTAL + 2))
+        else
+            STEP_TOTAL=$((STEP_TOTAL + 1))
+        fi
+    fi
+    skipped compositor || STEP_TOTAL=$((STEP_TOTAL + 1))
+    skipped system || STEP_TOTAL=$((STEP_TOTAL + 1))
+    if [[ -z $WITH_EXTRAS ]]; then
+        if [[ $ASSUME_YES == 1 || ! -t 0 ]]; then
+            WITH_EXTRAS=0
+        elif confirm 'Install the extras (niri systemd unit, Chromium flags)?'; then
+            WITH_EXTRAS=1
+        else
+            WITH_EXTRAS=0
+        fi
+    fi
+    [[ $WITH_EXTRAS == 1 ]] && ! skipped extras && STEP_TOTAL=$((STEP_TOTAL + 1))
+
+    log "plan: distro=$DISTRO_VARIANT compositor=${COMPOSITOR:-none} xwayland=$XWAYLAND_MODE extras=$WITH_EXTRAS jobs=$JOBS"
+    if [[ $DRY_RUN == 1 ]]; then
+        log 'dry run: showing what would happen, changing nothing'
+    elif ! confirm 'Proceed with the installation?'; then
+        die 'aborted by user'
+    fi
+
+    pkg_refresh
+    skipped mesa || step_mesa
+    skipped xwayland || step_xwayland
+    skipped compositor || step_compositor
+    skipped system || step_system
+    if [[ $WITH_EXTRAS == 1 ]] && ! skipped extras; then
+        step_extras
+    fi
+    print_summary
+}
+
+main "$@"
