@@ -157,3 +157,38 @@ jobs:
           baseline=$(cat .github/shellcheck-baseline.txt)
           echo "shellcheck findings: $count (baseline: $baseline)"
           test "$count" -le "$baseline"
+
+  build-xwayland:
+    # Native arm64 runner (free for public repos): the xwayland-kbase
+    # producer builds the DRI3-passthrough Xwayland and packages a .deb.
+    # Gated to main, tags and manual runs so feature branches stay fast;
+    # the release workflow reaches it through workflow_call on the tag.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.ref == 'refs/heads/main' ||
+      startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y meson ninja-build pkg-config patch curl \
+            libxkbfile-dev libxfont-dev libxcvt-dev libxshmfence-dev \
+            libxau-dev libxdmcp-dev libfontenc-dev x11proto-dev \
+            libdrm-dev libpixman-1-dev libxml2-dev libffi-dev \
+            libexpat1-dev wayland-protocols mesa-common-dev dpkg-dev
+
+      - name: Build and package xwayland-kbase
+        # build.sh fetches the pinned xwayland-kbase source as a tarball
+        # and builds its private wayland/xorgproto deps itself, so the
+        # runner's older system versions are not a problem.
+        run: bash producers/xwayland-kbase/build.sh --package deb
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: anland-xwayland-kbase
+          path: producers/xwayland-kbase/*.deb
+          if-no-files-found: error
