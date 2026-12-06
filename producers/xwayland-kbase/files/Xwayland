@@ -18,7 +18,8 @@
 #     Only useful if the compositor's flip release semantics change;
 #     xwayland-satellite currently never releases flipped dma-buf
 #     buffers, which starves clients after one swapchain round.
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+ROOT=$(dirname -- "$0")
+ROOT=$(cd -- "$ROOT/.." && pwd)
 
 if [ -n "${XWL_KBASE_DISABLE:-}" ] || [ "${ANLAND_GPU_PROFILE:-}" = "software" ]; then
     exec /usr/bin/Xwayland "$@"
