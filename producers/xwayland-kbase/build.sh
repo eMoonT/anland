@@ -9,6 +9,9 @@
 #   ./build.sh --build       fetch + compile + stage (default)
 #   ./build.sh --install     build, then install the staged tree (root)
 #   ./build.sh --package deb build, then produce a .deb of the staged tree
+#   ./build.sh --download    fetch the CI-built .deb from the
+#                            xwayland-kbase repo's Releases and install
+#                            it (no local build; needs root for dpkg)
 #   ./build.sh --clean       remove the source and staging trees
 #   ./build.sh --dry-run     print what would run, build nothing
 #
@@ -32,6 +35,9 @@ SRC=${XWAYLAND_KBASE_SRC:-$HERE/../xwayland-kbase-src}
 STAGE=$HERE/stage
 PREFIX=${XWAYLAND_KBASE_PREFIX:-/usr}
 VERSION=1.0.0
+# The xwayland-kbase release the prebuilt package is fetched from by
+# --download; keep in step with the package version there.
+XWL_RELEASE=v1.0.0
 # Pinned: xwayland-kbase main after M3 (default-BadMatch open_client,
 # private-key fix, slack removal). Verify on a device before bumping.
 REF=475b75f5a06646a3fc71b93bc06e2e3495c427b3
@@ -53,6 +59,7 @@ while [[ $# -gt 0 ]]; do
             [[ ${2:-} == deb ]] || die "--package takes 'deb' (for Arch, use Arch_v5/PKGBUILD)"
             shift
             ;;
+        --download) MODE=download ;;
         --clean) MODE=clean ;;
         --dry-run) DRY_RUN=1 ;;
         *) die "unknown argument: $1" ;;
@@ -163,10 +170,31 @@ EOF
     fi
 }
 
+do_download() {
+    local deb=anland-xwayland-kbase_${VERSION}_arm64.deb
+    local url=https://github.com/eMoonT/xwayland-kbase/releases/download/$XWL_RELEASE/$deb
+    log "fetching $url"
+    if [[ $DRY_RUN == 0 ]]; then
+        curl -fSL --retry 3 -C - -o "$HERE/$deb" "$url"
+        if command -v dpkg >/dev/null 2>&1; then
+            dpkg -i "$HERE/$deb"
+        else
+            # No dpkg (e.g. Arch): unpack the tree into PREFIX by hand.
+            local tmp
+            tmp=$(mktemp -d)
+            (cd "$tmp" && ar x "$HERE/$deb" && tar xzf data.tar.gz)
+            cp -a "$tmp"/. "$PREFIX"/
+            rm -rf "$tmp"
+        fi
+        log "installed the $XWL_RELEASE package"
+    fi
+}
+
 case $MODE in
     check) check_tools ;;
     build) do_build ;;
     install) do_install ;;
     package) do_package_deb ;;
+    download) do_download ;;
     clean) run rm -rf "$SRC" "$STAGE" "$HERE/pkg-deb" ;;
 esac
