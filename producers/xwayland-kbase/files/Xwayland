@@ -1,0 +1,36 @@
+#!/bin/sh
+#
+# Xwayland — launcher for the xwayland-kbase DRI3 dma-buf passthrough
+# build (see ../README.md). Installed as
+# /usr/lib/anland/xwayland-kbase/bin/Xwayland; satellite picks it up
+# when that directory is prepended to PATH before the compositor
+# starts.
+#
+# The real server binary (Xwayland.bin) and its private libraries
+# (deps/lib: a newer libwayland than the distro ships, when the build
+# had to provide one) live next to this script's parent directory.
+#
+# Fallbacks, in order:
+#   * XWL_KBASE_DISABLE set, or ANLAND_GPU_PROFILE=software: exec the
+#     distro Xwayland. Passthrough is pointless without the GPU
+#     profile, and the stock server is the safer default there.
+#   * XWL_KBASE_ALLOW_FLIP=1: do not force the Present copy path.
+#     Only useful if the compositor's flip release semantics change;
+#     xwayland-satellite currently never releases flipped dma-buf
+#     buffers, which starves clients after one swapchain round.
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+
+if [ -n "${XWL_KBASE_DISABLE:-}" ] || [ "${ANLAND_GPU_PROFILE:-}" = "software" ]; then
+    exec /usr/bin/Xwayland "$@"
+fi
+
+export LD_LIBRARY_PATH="$ROOT/deps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export XWL_DMABUF_PASSTHROUGH=1
+# The fork's clients take their device from PANVK_KBASE_DEVICE
+# (gpu-profile), not from the server; keep the two in agreement.
+export XWL_KBASE_DEVICE="${XWL_KBASE_DEVICE:-${PANVK_KBASE_DEVICE:-/dev/mali0}}"
+if [ -z "${XWL_KBASE_ALLOW_FLIP:-}" ]; then
+    export XWL_KBASE_NO_FLIP=1
+fi
+
+exec "$ROOT/Xwayland.bin" "$@"
