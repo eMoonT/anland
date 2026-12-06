@@ -316,7 +316,7 @@ step_compositor() {
 GPU_GROUP=
 
 step_system() {
-    step_begin 'system setup: GPU group, software fallback, environment file'
+    step_begin 'system setup: GPU group, environment file'
     if [[ -e /dev/mali0 ]]; then
         GPU_GROUP=$(stat -c %G /dev/mali0)
         if [[ $GPU_GROUP != root ]]; then
@@ -329,11 +329,14 @@ step_system() {
                 log "added $USER to group $GPU_GROUP — log out/in (or restart the container) before starting the compositor; group membership only applies to new sessions"
             fi
         fi
-        # Software-profile fallback ICD. Only safe on Arch: on Debian,
-        # reinstalling mesa-vulkan-drivers restores every distro ICD and
-        # breaks the kbase-only isolation the GPU profile relies on.
-        if [[ $PKG == pacman && ! -e /usr/share/vulkan/icd.d/lvp_icd.aarch64.json ]]; then
-            pkg_install vulkan-swraster
+        # No software-Vulkan fallback is installed on purpose: on Arch
+        # lvp only ships inside the stock mesa package, which must not
+        # be installed over the fork (it would overwrite the fork's
+        # EGL/Gallium and restore the distro ICDs), and Debian's
+        # mesa-vulkan-drivers has the same ICD problem. The software
+        # profile stays unavailable, as the README documents.
+        if [[ ! -e /usr/share/vulkan/icd.d/lvp_icd.aarch64.json ]]; then
+            log 'note: no lvp ICD present; the software Vulkan fallback stays unavailable (expected with the fork Mesa)'
         fi
         write_env_file
     else
